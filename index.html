@@ -80,7 +80,7 @@ function pend(){return orders.filter(o=>o.status!=='released').length}
 function ordHtml(){const p=orders.filter(o=>o.status!=='released');return p.length?p.map(o=>`<div class="row"><span><b>${esc(o.code)}</b> · ${esc(o.title)} · ${brl(Number(o.price)||0)}<br><small class="sub">${new Date(o.at).toLocaleString('pt-BR')}</small></span><span><button class="btn gold" data-o="rel" data-c="${esc(o.code)}">Liberar</button> <button class="btn" data-o="del" data-c="${esc(o.code)}">Recusar</button></span></div>`).join(''):'<p class="sub">Nenhum pedido pendente. Quando alguém tocar em "Já paguei", ele aparece aqui.</p>'}
 let editId=null,delId=null,buying=null,cfg=null,orders=[],user=null;
 // ====== CONFIGURE AQUI (Supabase → Project Settings → API) ======
-const SB_URL='COLE_AQUI_A_URL_DO_SUPABASE',SB_KEY='sb_publishable_JCtS8awusRC2pusChpRtKg_Y90nsJmH';
+const SB_URL='https://aojfjsiwwkwhbavpfyov.supabase.co',SB_KEY='sb_publishable_JCtS8awusRC2pusChpRtKg_Y90nsJmH',BUCKET='wallpapers';
 // =================================================================
 let sb=null;try{if(window.supabase&&/^https:\/\//.test(SB_URL))sb=window.supabase.createClient(SB_URL,SB_KEY)}catch(e){}
 const say=t=>{const m=$('ms');if(m)m.textContent=t};
