@@ -31,7 +31,7 @@ button,select,input{font:inherit;color:inherit}
 <nav id="nav"></nav><input id="q" type="search" placeholder="Buscar wallpapers…" style="display:none;width:100%;box-sizing:border-box;padding:9px 12px;margin:2px 0 8px;border:1px solid var(--line);border-radius:99px;background:var(--card)"><div id="cats" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px"></div>
 <div id="view"></div>
 <div id="pix"></div><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><div id="modal"><div id="big"><div id="clk"></div><div id="wm" class="lock" style="display:none"></div></div><div id="mt" style="color:#fff"></div>
-<div style="display:flex;gap:8px"><button class="btn" id="mf">♡ Favoritar</button><button class="btn gold" id="md">Baixar</button><button class="btn" id="mx">Fechar</button></div></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" id="mf">♡ Favoritar</button><button class="btn gold" id="md">Baixar</button><button class="btn" id="msh">↗ Compartilhar</button><button class="btn" id="mx">Fechar</button></div><div id="shp" style="display:none;flex-wrap:wrap;gap:8px;margin-top:8px"></div></div>
 <script>
 let D={items:[],pix:null,released:[],set:{nFeat:8,nNew:12}};
 const CATS0=['Abstratos','Natureza','Paisagens','Arquitetura','Dark','Minimalistas','Frases','Animais','Cidades','Espaço','Oceano','Flores','Montanhas','Carros','Games','Anime','Neon','Luxo','Arte','Cores'];let CATS=CATS0.slice();
@@ -77,7 +77,12 @@ function pixOpen(w){const el=$('pix'),c=cfg,close=()=>el.classList.remove('on');
  let sent=false;if(sb){try{const r=await sb.from('orders').insert({code,wid:w.id,title:w.title,price:price(w),at:Date.now(),status:'pending'});sent=!r.error||r.error.code==='23505'}catch(e){}}
  st.innerHTML=(sent?'Pedido enviado ao vendedor. ':'')+'Ainda não liberado. Envie o comprovante com o pedido <b>'+code+'</b> e, depois que o vendedor confirmar, <a href="#" id="rl">recarregue a página</a>.';$('rl').onclick=ev=>{ev.preventDefault();location.reload()}}}
 function pend(){return orders.filter(o=>!o.status||o.status==='pending').length}
-let ordSt='all',ordPer='all';
+let ordSt='all',ordPer='all',stats={};
+async function loadStats(){if(!sb||!user)return;const r=await sb.from('stats').select('*');stats={};(r.data||[]).forEach(x=>stats[x.wid]=x)}
+function bump(w,k,d){if(!sb||!w||w.demo)return;try{sb.rpc('bump_stat',{p_wid:w.id,p_kind:k,p_delta:d||1}).then(()=>{},()=>{})}catch(e){}}
+const stl=w=>{const t=stats[w.id]||{favs:0,downloads:0,shares:0};return ` · ♥ ${t.favs} · ⬇ ${t.downloads} · ↗ ${t.shares}`};
+function engHtml(){const top=(k,ic)=>{const r=items.map(w=>[w,(stats[w.id]||{})[k]||0]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,5);return r.length?r.map(([w,n])=>`<div class="row"><span>${esc(w.title)}</span><span>${ic} ${n}</span></div>`).join(''):'<p class="sub">Sem dados ainda.</p>'};return `<b>♥ Mais favoritadas</b>${top('favs','♥')}<b>⬇ Mais baixadas</b>${top('downloads','⬇')}<b>↗ Mais compartilhadas</b>${top('shares','↗')}`}
+const shareUrl=w=>location.origin+location.pathname+'#img='+encodeURIComponent(w.id);
 const fmt=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function salesSum(){const so=orders.filter(o=>['paid','released'].includes(o.status||'pending'));return{n:so.length,rev:so.reduce((a,o)=>a+(Number(o.price)||0),0)}}
 function rankHtml(){const r=Object.entries(D.sold||{}).sort((a,b)=>b[1]-a[1]).slice(0,10);return r.length?r.map(([id,n])=>{const w=items.find(x=>x.id===id);return `<div class="row"><span>${esc(w?w.title:id)}</span><span>${n} venda${n>1?'s':''}</span></div>`}).join(''):'<p class="sub">Ainda sem vendas liberadas.</p>'}
@@ -114,16 +119,17 @@ async function up(path,blob){fail(await sb.storage.from(BUCKET).upload(path,blob
 async function shrink(file,max,q){const bmp=await createImageBitmap(file),k=Math.min(1,max/bmp.width),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',q))}
 async function run(f,ok){try{await f();render();say(ok||'Salvo ✓ Já aparece no site.')}catch(x){say('Erro: '+((x&&(x.message||x.code))||'falha'))}}
 function connectUI(v){v.innerHTML=`<div class="panel"><b>Login do administrador</b><p class="sub" id="ms">${sb?'Entre com o e-mail e a senha criados no Supabase.':'Configure SB_URL e SB_KEY no topo do script (veja LEIA-ME.md).'}</p><input id="ge" type="email" placeholder="E-mail" autocomplete="username"><input id="gp" type="password" placeholder="Senha" autocomplete="current-password"><br><button class="btn gold" id="gc">Entrar</button></div>`;
- $('gc').onclick=async()=>{if(!sb)return say('Supabase não configurado.');say('Entrando…');const r=await sb.auth.signInWithPassword({email:$('ge').value.trim(),password:$('gp').value});if(r.error)return say('Erro: '+r.error.message);user=r.data.user;try{await loadFresh();await loadOrders()}catch(e){}render()}}
+ $('gc').onclick=async()=>{if(!sb)return say('Supabase não configurado.');say('Entrando…');const r=await sb.auth.signInWithPassword({email:$('ge').value.trim(),password:$('gp').value});if(r.error)return say('Erro: '+r.error.message);user=r.data.user;try{await loadFresh();await loadOrders();await loadStats()}catch(e){}render()}}
 function rowHtml(w){const i=esc(w.id);if(editId===w.id)return `<div class="row" style="flex-wrap:wrap"><input class="et" value="${esc(w.title)}" placeholder="Legenda" style="flex:1 1 160px"><div class="chk ecs">${CATS.map(c=>`<label class="chip"><input type="checkbox" value="${c}"${catsOf(w).includes(c)?' checked':''}> ${c}</label>`).join('')}</div><input class="ep" value="${price(w).toFixed(2)}" style="width:70px"><label><input type="checkbox" class="eg"${w.premium?' checked':''}> Pago</label><span><button class="btn gold" data-a="save" data-id="${i}">Salvar</button> <button class="btn" data-a="cancel" data-id="${i}">Cancelar</button></span></div>`;
  const del=delId===w.id?`<button class="btn gold" data-a="delok" data-id="${i}">Confirmar exclusão</button> <button class="btn" data-a="delno" data-id="${i}">Não</button>`:`<button class="btn" data-a="del" data-id="${i}">Excluir</button>`;
- return `<div class="row"><span>${w.featured?'★ ':''}${esc(w.title)} · ${esc(catsOf(w).join(', '))} · ${w.premium?brl(price(w)):'Grátis'}</span><span><button class="btn" data-a="star" data-id="${i}">${w.featured?'★ Destaque':'☆ Destacar'}</button> <button class="btn" data-a="edit" data-id="${i}">Editar</button> <button class="btn" data-a="tog" data-id="${i}">${w.premium?'→ Grátis':'→ Pago'}</button> ${del}</span></div>`}
+ return `<div class="row"><span>${w.featured?'★ ':''}${esc(w.title)} · ${esc(catsOf(w).join(', '))} · ${w.premium?brl(price(w)):'Grátis'}${stl(w)}</span><span><button class="btn" data-a="star" data-id="${i}">${w.featured?'★ Destaque':'☆ Destacar'}</button> <button class="btn" data-a="edit" data-id="${i}">Editar</button> <button class="btn" data-a="tog" data-id="${i}">${w.premium?'→ Grátis':'→ Pago'}</button> ${del}</span></div>`}
 function admin(v){if(!user)return connectUI(v);const n=items.length,p=items.filter(w=>w.premium).length,f=items.filter(w=>w.featured).length;
  v.innerHTML=`<p class="sub" id="ms">Conectado como ${esc(user.email)}. As alterações aparecem no site na hora.</p><div class="panel stats"><div><b>${n}</b>Wallpapers</div><div><b>${p}</b>Premium</div><div><b>${salesSum().n}</b>Vendas</div><div><b>${brl(salesSum().rev)}</b>Receita</div></div>
  <div class="panel"><b>Destaques e novidades</b><p class="sub"><b>${f}</b> destaque${f===1?'':'s'} ativo${f===1?'':'s'} agora${f?'':' (nenhum marcado: a home usa as mais recentes)'}. Novidades mostra as mais recentes.</p>Destaques: <input id="sf" type="number" min="1" max="30" value="${D.set.nFeat}" style="width:70px"> Novidades: <input id="sn" type="number" min="1" max="60" value="${D.set.nNew}" style="width:70px"> <button class="btn gold" id="ss">Salvar ajustes</button></div>
  <div class="panel"><b>Adicionar wallpaper</b><br><input id="af" type="file" accept="image/*" multiple><br><input id="at" placeholder="Título (opcional)">
  <div id="acs" class="chk">${CATS.map(c=>`<label class="chip"><input type="checkbox" value="${c}"> ${c}</label>`).join('')}</div><label><input type="checkbox" id="ap"> Pago</label> <label><input type="checkbox" id="afd"> ⭐ Destacar</label> R$ <input id="apr" type="number" step="0.01" min="0.99" value="1.99" style="width:80px"><br>
  <button class="btn gold" id="ab">Enviar</button></div>
+ <div class="panel"><b>📈 Engajamento</b><br>${engHtml()}</div>
  <div class="panel"><b>🔥 Mais vendidos</b>${rankHtml()}</div>
  <div class="panel"><b>💰 Vendas e histórico</b>${ordHtml()}</div>
  <div class="panel"><b>Pix e liberação</b><br><select id="pt">${[['cpf','CPF/CNPJ'],['tel','Telefone'],['email','E-mail'],['evp','Chave aleatória']].map(([k,l])=>`<option value="${k}"${cfg&&cfg.type===k?' selected':''}>${l}</option>`).join('')}</select><input id="pk" placeholder="Chave Pix" value="${esc(cfg&&cfg.key||'')}"><input id="pn" placeholder="Nome do recebedor" value="${esc(cfg&&cfg.name||'')}"><input id="pc2" placeholder="Cidade" value="${esc(cfg&&cfg.city||'')}"><input id="pw" placeholder="WhatsApp com DDD (5521999999999)" value="${esc(cfg&&cfg.whats||'')}"><br><button class="btn gold" id="ps">Salvar Pix</button><hr style="border:0;border-top:1px solid var(--line)"><input id="rc" placeholder="Código do pedido (DWXXXXX)"><button class="btn gold" id="rb">Liberar pedido</button></div>
@@ -152,21 +158,26 @@ function admin(v){if(!user)return connectUI(v);const n=items.length,p=items.filt
    if(a==='delok'){const ps=[w.url,w.thumb].filter(Boolean).map(u=>u.split('/'+BUCKET+'/')[1]).filter(Boolean);if(ps.length)await sb.storage.from(BUCKET).remove(ps)}})}}
 function open(id){const w=all().find(x=>x.id===id);if(!w)return;cur=w;buying=null;const lock=!unl(w);
  $('big').style.cssText=bg(w.thumb?{url:w.thumb}:w);if(w.thumb&&w.url){const im=new Image();im.onload=()=>{if(cur===w)$('big').style.backgroundImage=`url('${encodeURI(w.url)}')`};im.src=w.url}const d=new Date();$('clk').innerHTML='<small>'+d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+'</small><b>'+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</b>';$('wm').style.display=lock?'flex':'none';$('mt').textContent=w.title+(w.premium?' · Premium':'');
- $('mf').textContent=favs.includes(w.id)?'♥ Favorito':'♡ Favoritar';$('md').textContent=lock?'Pagar com Pix '+brl(price(w)):'Baixar';$('modal').classList.add('on')}
+ $('mf').textContent=favs.includes(w.id)?'♥ Favorito':'♡ Favoritar';$('md').textContent=lock?'Pagar com Pix '+brl(price(w)):'Baixar';$('shp').style.display='none';$('modal').classList.add('on')}
 async function download(w){
  try{let blob;if(w.url){blob=await (await fetch(w.url)).blob()}else{const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,w.c1);g.addColorStop(1,w.c2);x.fillStyle=g;x.fillRect(0,0,1080,1920);blob=await new Promise(r=>c.toBlob(r,'image/png'))}
-  const ext=(blob.type.split('/')[1]||'png').replace('jpeg','jpg');const fn=w.title.replace(/[^\w-]+/g,'_')+'.'+ext;if(dl)await dl.save({filename:fn,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove()}}catch(e){if(e&&e.code!=='declined')alert('Não foi possível baixar.')}}
+  const ext=(blob.type.split('/')[1]||'png').replace('jpeg','jpg');const fn=w.title.replace(/[^\w-]+/g,'_')+'.'+ext;if(dl)await dl.save({filename:fn,data:blob});else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove()}bump(w,'downloads')}catch(e){if(e&&e.code!=='declined')alert('Não foi possível baixar.')}}
 $('nav').onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;render()}};
 $('cats').onclick=e=>{const c=e.target.dataset.c;if(c){cat=c;lib='all';render()}};
 $('view').onclick=e=>{try{const l=e.target.closest('.lib'),t=e.target.closest('.ct');if(l){lib=l.dataset.l;render();return}if(t){cat=t.dataset.cat;render();return}const c=e.target.closest('.w');if(c)open(c.dataset.id)}catch(x){$('sub').textContent='Erro ao abrir: '+(x&&x.message)}};
 $('mx').onclick=()=>$('modal').classList.remove('on');$('q').oninput=e=>{q=e.target.value.trim().toLowerCase();render()};
-$('mf').onclick=()=>{favs=favs.includes(cur.id)?favs.filter(i=>i!==cur.id):[...favs,cur.id];ls.set('dw_favs',favs);open(cur.id);render()};
+$('mf').onclick=()=>{const on=!favs.includes(cur.id);favs=on?[...favs,cur.id]:favs.filter(i=>i!==cur.id);ls.set('dw_favs',favs);bump(cur,'favs',on?1:-1);open(cur.id);render()};
+$('msh').onclick=()=>{const p=$('shp');if(p.style.display==='flex'){p.style.display='none';return}const w=cur,u=encodeURIComponent(shareUrl(w)),t=encodeURIComponent('Olha esse wallpaper no DarkWall: '+w.title),L=(h,l)=>`<a class="btn" target="_blank" rel="noopener" data-s="1" style="text-decoration:none" href="${h}">${l}</a>`;
+ p.innerHTML=L('https://wa.me/?text='+t+'%20'+u,'WhatsApp')+L('https://t.me/share/url?url='+u+'&text='+t,'Telegram')+L('https://www.facebook.com/sharer/sharer.php?u='+u,'Facebook')+L('https://twitter.com/intent/tweet?text='+t+'&url='+u,'X')+'<button class="btn gold" id="scp">Copiar link</button>'+(navigator.share?'<button class="btn" id="snt">Mais…</button>':'');p.style.display='flex';
+ $('scp').onclick=async()=>{const x=shareUrl(w);try{await navigator.clipboard.writeText(x);$('scp').textContent='✓ Copiado'}catch(e){prompt('Copie o link:',x)}bump(w,'shares')};
+ if($('snt'))$('snt').onclick=async()=>{try{await navigator.share({title:w.title,text:decodeURIComponent(t),url:shareUrl(w)});bump(w,'shares')}catch(e){}};
+ p.onclick=e=>{if(e.target.dataset.s)bump(w,'shares')}};
 $('md').onclick=()=>{if(!unl(cur))pixOpen(cur);else download(cur)};
 $('view').innerHTML='<div class="empty">Carregando…</div>';
 (async()=>{
- if(sb){try{await loadFresh()}catch(e){}try{const g=await sb.auth.getSession();user=g.data.session?g.data.session.user:null;await loadOrders()}catch(e){}}
+ if(sb){try{await loadFresh()}catch(e){}try{const g=await sb.auth.getSession();user=g.data.session?g.data.session.user:null;await loadOrders();await loadStats()}catch(e){}}
  else{try{const r=await fetch('catalog.json?t='+Date.now());if(r.ok)applyData(await r.json())}catch(e){}}
  owner=!!user||location.hash==='#admin';window.addEventListener('hashchange',()=>location.reload());
  if(owner&&location.hash==='#admin')tab='adm';
- render()})();
+ render();const mm=location.hash.match(/^#img=(.+)$/);if(mm)open(decodeURIComponent(mm[1]))})();
 </script></body></html>
