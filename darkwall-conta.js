@@ -1,7 +1,9 @@
 /* DarkWall · módulo de contas (login social + compras na conta + compradores no admin)
    Carregar DEPOIS do script principal do index.html. Não altera nenhuma linha dele. */
 (function(){
-if(typeof sb==='undefined'||!sb){console.warn('[DarkWall] módulo de contas NÃO iniciou: o script principal ainda não carregou ou o Supabase está nulo. Coloque este <script> DEPOIS do </script> principal.');return}
+function dwErr(m){const d=document.createElement('div');d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#3a1d1d;border:1px solid #7a3030;color:#ffd7d7;border-radius:12px;padding:10px 12px;font:13px system-ui,sans-serif';d.textContent='Módulo de contas: '+m;document.body.appendChild(d);console.warn('[DarkWall]',m)}
+function start(){
+if(typeof sb==='undefined'||!sb){dwErr('Supabase não iniciou (confira SB_URL e SB_KEY no index).');return}
 console.info('[DarkWall] módulo de contas ativo');
 const tok=async()=>{try{const g=await sb.auth.getSession();return g.data.session&&g.data.session.access_token}catch(e){return null}};
 let buyers=[],ordQ='';
@@ -134,4 +136,9 @@ const _ad=admin;
 admin=function(v){
   _ad(v);
   v.onchange=e=>{if(e.target&&e.target.id==='oq'){ordQ=e.target.value.trim().toLowerCase();admin(v)}}};
+if(user)afterLogin();
+}
+const go=()=>{try{start()}catch(e){console.error(e);dwErr((e&&e.message)||'erro ao iniciar')}};
+if(typeof sb!=='undefined'&&sb)go();
+else window.addEventListener('load',()=>setTimeout(()=>{if(typeof sb!=='undefined')go();else dwErr('o script principal do index não foi encontrado. Coloque a tag do darkwall-conta.js DEPOIS do script principal.')},300));
 })();
