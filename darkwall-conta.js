@@ -1,7 +1,8 @@
 /* DarkWall · módulo de contas (login social + compras na conta + compradores no admin)
    Carregar DEPOIS do script principal do index.html. Não altera nenhuma linha dele. */
 (function(){
-if(typeof sb==='undefined'||!sb)return;
+if(typeof sb==='undefined'||!sb){console.warn('[DarkWall] módulo de contas NÃO iniciou: o script principal ainda não carregou ou o Supabase está nulo. Coloque este <script> DEPOIS do </script> principal.');return}
+console.info('[DarkWall] módulo de contas ativo');
 const tok=async()=>{try{const g=await sb.auth.getSession();return g.data.session&&g.data.session.access_token}catch(e){return null}};
 let buyers=[],ordQ='';
 
@@ -57,6 +58,19 @@ function loginOpen(w){
     try{sessionStorage.setItem('dw_after',w?w.id:'')}catch(x){}
     const r=await sb.auth.signInWithOtp({email:e,options:{emailRedirectTo:location.origin+location.pathname}});
     $('ls2').textContent=r.error?('Erro: '+r.error.message):'Link enviado ✓ Abra o e-mail neste aparelho.'}}
+
+/* 3b) Botão fixo no topo: Entrar / Minha conta */
+function acct(){
+  let b=$('dwacc');
+  if(!b){b=document.createElement('button');b.id='dwacc';b.className='chip';
+    b.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:12px;z-index:16';
+    document.body.appendChild(b)}
+  b.textContent=user?'👤 Minha conta':'Entrar';
+  b.onclick=()=>{if(user){tab='pro';render()}else loginOpen()}}
+const _nav=nav;
+nav=function(){_nav();acct()};
+acct();
+window.dwLogin=loginOpen;
 
 /* 4) Exigir login antes de pagar */
 $('md').onclick=()=>{if(!unl(cur)){user?buyOpen(cur):loginOpen(cur)}else download(cur)};
