@@ -476,10 +476,43 @@ ordHtml=function(){
   return `<input id="oq" type="search" placeholder="🔍 Buscar por e-mail, nome ou código do pedido" value="${esc(ordQ)}" style="width:100%;box-sizing:border-box;margin:4px 0">
   <b>👥 Compradores</b><p class="sub">${buyers.length} conta(s) cadastrada(s) · ${buyers.filter(b=>+b.pedidos>0).length} com compra</p>
   ${top.length?top.map(b=>`<div class="row"><span>${esc(b.name||'—')} · ${esc(b.email||'sem e-mail')} <span class="bdg">${esc(b.provider||'')}</span></span><span class="sub">${b.pedidos} pedido(s) · ${brl(+b.total)}</span></div>`).join(''):'<p class="sub">Nenhum comprador com pagamento ainda.</p>'}`+_oh()};
+/* Diagnóstico de pagamentos (admin): mostra em que ponto o fluxo Mercado Pago quebra */
+async function diag(){
+  const o=$('dwdr'),L=[],ok=(b,t)=>L.push((b?'✓ ':'✗ ')+t);
+  o.textContent='Testando…';
+  try{
+    ok(!!user,'Sessão: '+(user?esc(user.email||'conta'):'sem login'));
+    ok(isAdmin,'Conta está na tabela admins');
+    const r=await sb.from('orders').select('code,status',{count:'exact'}).order('at',{ascending:false}).limit(200);
+    if(r.error)ok(false,'Ler pedidos: '+esc(r.error.message)+' (falta política RLS de SELECT em orders para admins)');
+    else{const c={};(r.data||[]).forEach(x=>{const s=x.status||'pending';c[s]=(c[s]||0)+1});
+      ok(true,'Pedidos lidos: '+(r.count==null?r.data.length:r.count)+' no total · '+(Object.entries(c).map(e=>e[0]+': '+e[1]).join(', ')||'nenhum'))}
+    const b=await sb.from('buyers').select('*',{head:true,count:'exact'});
+    ok(!b.error,'View buyers: '+(b.error?esc(b.error.message):'ok'));
+    try{const p=await fn('create-payment',{ping:1});ok(!!p.mp,'Token do Mercado Pago salvo');ok(!!p.webhook,'Assinatura do webhook salva');ok(!!p.site,'Endereço do site (SITE_URL) salvo')}
+    catch(e){ok(false,'Função create-payment: '+esc(e.message||'erro'))}
+    try{const wr=await fetch(FN+'/'+(FNAMES['mercadopago-webhook']||'mercadopago-webhook'),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+      const t=(await wr.text()).slice(0,160),jw=/jwt|authorization/i.test(t);
+      ok(wr.status!==404&&!jw,'Webhook acessível (HTTP '+wr.status+')'+(jw?': desligue "Verify JWT" na função do webhook':wr.status===404?': função não encontrada, confira o nome em FNAMES':''))}
+    catch(e){ok(false,'Webhook inacessível: '+esc(e.message||'erro de rede'))}
+  }catch(e){ok(false,esc(e.message||'falha'))}
+  o.innerHTML=L.join('<br>')}
 const _ad=admin;
 admin=function(v){
   _ad(v);
-  v.onchange=e=>{if(e.target&&e.target.id==='oq'){ordQ=e.target.value.trim().toLowerCase();admin(v)}}};
+  v.onchange=e=>{if(e.target&&e.target.id==='oq'){ordQ=e.target.value.trim().toLowerCase();admin(v)}};
+  if(!user||!isAdmin)return;
+  const d=document.createElement('div');d.className='panel';
+  d.style.display=(admT==='v'||admT==='c')?'':'none';
+  d.innerHTML='<b>🩺 Diagnóstico de pagamentos</b><p class="sub">Testa a sessão de admin, a leitura dos pedidos, a função de pagamento e o webhook do Mercado Pago.</p><button class="btn gold" id="dwdb">Rodar diagnóstico</button><div id="dwdr" class="sub" role="status" style="margin-top:8px"></div>';
+  v.appendChild(d);$('dwdb').onclick=diag};
+/* Atualiza os pedidos sozinho a cada 20 s enquanto o painel admin está aberto */
+let _sig='';
+setInterval(async()=>{
+  if(tab!=='adm'||!isAdmin||document.hidden)return;
+  try{await loadOrders();await loadActivity();
+    const s=orders.map(o=>o.code+(o.status||'')).join('|'),a=document.activeElement;
+    if(s!==_sig){const first=_sig==='';_sig=s;if(!first&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))render()}}catch(e){}},20000);
 /* Mostra na tela o erro que o Supabase/Google devolveu na URL ao voltar do login */
 (function(){
   const p=new URLSearchParams(location.search+'&'+location.hash.slice(1));
