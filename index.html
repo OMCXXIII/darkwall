@@ -480,6 +480,12 @@ const _ad=admin;
 admin=function(v){
   _ad(v);
   v.onchange=e=>{if(e.target&&e.target.id==='oq'){ordQ=e.target.value.trim().toLowerCase();admin(v)}}};
+/* Mostra na tela o erro que o Supabase/Google devolveu na URL ao voltar do login */
+(function(){
+  const p=new URLSearchParams(location.search+'&'+location.hash.slice(1));
+  const e=p.get('error_description')||p.get('error');
+  if(e){const c=p.get('error_code');dwErr('Login falhou: '+decodeURIComponent(e.replace(/\+/g,' '))+(c?' ['+c+']':''))}
+})();
 if(user)afterLogin();
 }
 const go=()=>{try{start()}catch(e){console.error(e);dwErr((e&&e.message)||'erro ao iniciar')}};
