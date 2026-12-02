@@ -484,7 +484,7 @@ admin=function(v){
 (function(){
   const p=new URLSearchParams(location.search+'&'+location.hash.slice(1));
   const e=p.get('error_description')||p.get('error');
-  if(e){const c=p.get('error_code');dwErr('Login falhou: '+decodeURIComponent(e.replace(/\+/g,' '))+(c?' ['+c+']':''))}
+  if(e){const c=p.get('error_code');dwErr('Login falhou: '+decodeURIComponent(e.replace(/\+/g,' '))+(c?' ['+c+']':''));try{history.replaceState(null,'',location.pathname)}catch(x){}}
 })();
 if(user)afterLogin();
 }
