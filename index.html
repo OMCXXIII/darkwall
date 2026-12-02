@@ -323,7 +323,7 @@ $('msh').onclick=()=>{const p=$('shp');if(p.style.display==='flex'){p.style.disp
  if($('snt'))$('snt').onclick=async()=>{try{await navigator.share({title:w.title,text:decodeURIComponent(t),url:shareUrl(w)});bump(w,'shares')}catch(e){}};
  p.onclick=e=>{if(e.target.dataset.s)bump(w,'shares')}};
 $('md').onclick=()=>{if(!unl(cur))buyOpen(cur);else download(cur)};
-$('view').innerHTML='<div class="empty">Carregando…</div>';$('soch').innerHTML=socHtml('mini');$('ft').innerHTML='<div class="soc">'+socHtml('full')+'</div><p>© DarkWall · Wallpapers gratuitos e premium</p>';
+$('view').innerHTML='<div class="empty">Carregando…</div>';$('soch').innerHTML=socHtml('mini');$('ft').innerHTML='<div class="soc">'+socHtml('full')+'</div><p>© DarkWall · Wallpapers gratuitos e premium</p><p style="opacity:.45;font-size:11px">versão 2026.12.02-c</p>';
 (async()=>{
  try{
   if(sb){
@@ -463,12 +463,14 @@ shop=function(v){
     render()}};
 
 /* 8) Admin: quem comprou */
+let ordErr='',ordSrc='';
 const _lo=loadOrders;
 loadOrders=async function(){
   if(!isAdmin)return;
-  try{const r=await fn('admin-order',{action:'list'},await tok());orders=r.orders||[];buyers=r.buyers||[];return}
-  catch(e){console.warn('[DarkWall] lista de pedidos pela função falhou, tentando leitura direta:',e&&e.message)}
-  await _lo();
+  ordErr='';
+  try{const r=await fn('admin-order',{action:'list'},await tok());orders=r.orders||[];buyers=r.buyers||[];ordSrc='função admin-order';return}
+  catch(e){ordErr='admin-order: '+((e&&e.message)||'erro')}
+  try{await _lo();ordSrc='leitura direta';ordErr=''}catch(e){ordErr+=' · leitura direta: '+((e&&e.message)||'erro');orders=[]}
   try{const b=await sb.from('buyers').select('*').order('total',{ascending:false}).limit(300);buyers=b.error?[]:(b.data||[])}catch(e){buyers=[]}};
 const _or=ordRow;
 ordRow=function(o){
@@ -478,7 +480,7 @@ ordRow=function(o){
 const _oh=ordHtml;
 ordHtml=function(){
   const top=buyers.filter(b=>+b.pedidos>0).slice(0,8);
-  return `<input id="oq" type="search" placeholder="🔍 Buscar por e-mail, nome ou código do pedido" value="${esc(ordQ)}" style="width:100%;box-sizing:border-box;margin:4px 0">
+  return `${ordErr?`<div class="banner">Não foi possível carregar os pedidos — ${esc(ordErr)}</div>`:`<p class="sub">${orders.length} pedido(s) carregado(s) · via ${esc(ordSrc||'—')}</p>`}<input id="oq" type="search" placeholder="🔍 Buscar por e-mail, nome ou código do pedido" value="${esc(ordQ)}" style="width:100%;box-sizing:border-box;margin:4px 0">
   <b>👥 Compradores</b><p class="sub">${buyers.length} conta(s) cadastrada(s) · ${buyers.filter(b=>+b.pedidos>0).length} com compra</p>
   ${top.length?top.map(b=>`<div class="row"><span>${esc(b.name||'—')} · ${esc(b.email||'sem e-mail')} <span class="bdg">${esc(b.provider||'')}</span></span><span class="sub">${b.pedidos} pedido(s) · ${brl(+b.total)}</span></div>`).join(''):'<p class="sub">Nenhum comprador com pagamento ainda.</p>'}`+_oh()};
 /* Diagnóstico de pagamentos (admin): mostra em que ponto o fluxo Mercado Pago quebra */
