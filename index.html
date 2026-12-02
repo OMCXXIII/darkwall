@@ -493,10 +493,9 @@ async function diag(){
     catch(e){ok(false,'admin-order (listar): '+esc(e.message||'erro')+' — publique a nova função admin-order')}
     try{const p=await fn('create-payment',{ping:1});ok(!!p.mp,'Token do Mercado Pago salvo');ok(!!p.webhook,'Assinatura do webhook salva');ok(!!p.site,'Endereço do site (SITE_URL) salvo')}
     catch(e){ok(false,'Função create-payment: '+esc(e.message||'erro'))}
-    try{const wr=await fetch(FN+'/'+(FNAMES['mercadopago-webhook']||'mercadopago-webhook'),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
-      const t=(await wr.text()).slice(0,160),jw=/jwt|authorization/i.test(t);
-      ok(wr.status!==404&&!jw,'Webhook acessível (HTTP '+wr.status+')'+(jw?': desligue "Verify JWT" na função do webhook':wr.status===404?': função não encontrada, confira o nome em FNAMES':''))}
-    catch(e){ok(false,'Webhook inacessível: '+esc(e.message||'erro de rede'))}
+    try{const w=await fn('admin-order',{action:'webhook_check',fn:FNAMES['mercadopago-webhook']||'mercadopago-webhook'},await tok()),jw=/jwt|authorization/i.test(w.text||'');
+      ok(w.status!==404&&!jw&&w.status<500,'Webhook (teste feito pelo servidor): HTTP '+w.status+(jw?' — desligue "Verify JWT" na função do webhook':w.status===404?' — função não encontrada, confira o nome em FNAMES':w.status>=500?' — a função deu erro, veja os logs dela':' — respondeu, o Mercado Pago consegue chamar'))}
+    catch(e){ok(false,'Teste do webhook: '+esc(e.message||'erro')+' — publique a nova função admin-order')}
   }catch(e){ok(false,esc(e.message||'falha'))}
   o.innerHTML=L.join('<br>')}
 const _ad=admin;
