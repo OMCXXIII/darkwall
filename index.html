@@ -357,9 +357,11 @@ fn=async function(name,body,jwt){if(!jwt&&user)jwt=await tok();return _fn(name,b
 /* 2) Compras vêm do banco (por conta), não do aparelho */
 async function syncOwned(){
   if(!user)return;
-  const r=await sb.from('orders').select('wid').eq('user_id',user.id).eq('status','released');
-  if(r.error)return;
-  owned=[...new Set(r.data.map(o=>o.wid))];ls.set('dw_owned',owned)}
+  try{
+    const r=await fn('order-access',{action:'my_orders'}),L=r.orders||[];
+    const rel=L.filter(o=>o.status==='released').map(o=>o.wid),ref=L.filter(o=>o.status==='refunded').map(o=>o.wid);
+    owned=[...new Set([...owned,...rel])].filter(i=>rel.includes(i)||!ref.includes(i));
+    ls.set('dw_owned',owned)}catch(e){console.warn('[DarkWall] my_orders falhou:',e&&e.message)}}
 async function claimLocal(){
   const m=ls.get('dw_orders',{});let ch=false;
   for(const c of Object.keys(m)){
@@ -463,6 +465,9 @@ shop=function(v){
 /* 8) Admin: quem comprou */
 const _lo=loadOrders;
 loadOrders=async function(){
+  if(!isAdmin)return;
+  try{const r=await fn('admin-order',{action:'list'},await tok());orders=r.orders||[];buyers=r.buyers||[];return}
+  catch(e){console.warn('[DarkWall] lista de pedidos pela função falhou, tentando leitura direta:',e&&e.message)}
   await _lo();
   try{const b=await sb.from('buyers').select('*').order('total',{ascending:false}).limit(300);buyers=b.error?[]:(b.data||[])}catch(e){buyers=[]}};
 const _or=ordRow;
@@ -483,12 +488,9 @@ async function diag(){
   try{
     ok(!!user,'Sessão: '+(user?esc(user.email||'conta'):'sem login'));
     ok(isAdmin,'Conta está na tabela admins');
-    const r=await sb.from('orders').select('code,status',{count:'exact'}).order('at',{ascending:false}).limit(200);
-    if(r.error)ok(false,'Ler pedidos: '+esc(r.error.message)+' (falta política RLS de SELECT em orders para admins)');
-    else{const c={};(r.data||[]).forEach(x=>{const s=x.status||'pending';c[s]=(c[s]||0)+1});
-      ok(true,'Pedidos lidos: '+(r.count==null?r.data.length:r.count)+' no total · '+(Object.entries(c).map(e=>e[0]+': '+e[1]).join(', ')||'nenhum'))}
-    const b=await sb.from('buyers').select('*',{head:true,count:'exact'});
-    ok(!b.error,'View buyers: '+(b.error?esc(b.error.message):'ok'));
+    try{const r=await fn('admin-order',{action:'list'},await tok()),c={};(r.orders||[]).forEach(x=>{const s=x.status||'pending';c[s]=(c[s]||0)+1});
+      ok(true,'Pedidos (função admin-order): '+(r.orders||[]).length+' · '+(Object.entries(c).map(e=>e[0]+': '+e[1]).join(', ')||'nenhum'))}
+    catch(e){ok(false,'admin-order (listar): '+esc(e.message||'erro')+' — publique a nova função admin-order')}
     try{const p=await fn('create-payment',{ping:1});ok(!!p.mp,'Token do Mercado Pago salvo');ok(!!p.webhook,'Assinatura do webhook salva');ok(!!p.site,'Endereço do site (SITE_URL) salvo')}
     catch(e){ok(false,'Função create-payment: '+esc(e.message||'erro'))}
     try{const wr=await fetch(FN+'/'+(FNAMES['mercadopago-webhook']||'mercadopago-webhook'),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
