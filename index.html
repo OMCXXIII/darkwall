@@ -139,14 +139,14 @@ const normKey=(k,t)=>{k=String(k||'').trim();if(t==='cpf')return k.replace(/\D/g
 const newCode=()=>'DW'+[...crypto.getRandomValues(new Uint8Array(5))].map(n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
 async function pixOpen(w){const el=$('pix'),c=cfg,prev=document.activeElement,close=()=>{el.classList.remove('on');if(prev&&prev.focus)prev.focus()};
  if(!c||!c.key){el.innerHTML=`<div class='panel' style='max-width:340px'><b>Pagamento indisponível</b><p class='sub'>O vendedor ainda não configurou a chave Pix.</p><button class='btn' id='px'>Fechar</button></div>`;el.classList.add('on');$('px').onclick=close;return}
- let code,srv=false;try{const r=await fn('create-payment',{wid:w.id,provider:'pix_manual'});code=r.code;srv=true;saveOrd(r,w)}catch(e){const o=ls.get('dw_ord',{});if(!o[w.id]){o[w.id]=newCode();ls.set('dw_ord',o)}code=o[w.id]}const pay=pixPayload(c.key,c.name,c.city,price(w),code);
+ let code,srv=false;try{const r=await fn('create-payment',{wid:w.id,provider:'pix_manual'});code=r.code;srv=true;saveOrd(r,w)}catch(e){el.innerHTML="<div class='panel' style='max-width:340px'><b>Não foi possível gerar o pedido</b><p class='sub'>"+esc((e&&e.message)||'erro')+"</p><button class='btn' id='px'>Fechar</button></div>";el.classList.add('on');$('px').onclick=close;return}const pay=pixPayload(c.key,c.name,c.city,price(w),code);
  const wa=c.whats?'https://wa.me/'+String(c.whats).replace(/\D/g,'')+'?text='+encodeURIComponent('Paguei o wallpaper "'+w.title+'". Pedido '+code):'';
  el.innerHTML=`<div class='panel' style='max-width:360px;width:100%;text-align:center'><b>${esc(w.title)} · ${brl(price(w))}</b><p class='sub'>Pague por Pix e informe o pedido <b style='color:var(--gold)'>${code}</b> ao vendedor.</p><p class='sub'>⚠ A confirmação do Pix <b>não é automática</b>: o vendedor confere o pagamento e libera o pedido manualmente.</p><p class='sub'>Recebedor: ${esc(c.name||'')} · chave ${esc(c.key)}</p><div id='qr'></div><textarea id='pc' readonly rows='4' style='width:100%;box-sizing:border-box;font-size:11px'>${esc(pay)}</textarea><div style='display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0'><button class='btn gold' id='pcp'>Copiar código Pix</button>${wa?`<a class='btn' href='${esc(wa)}' target='_blank' rel='noopener'>Enviar comprovante</a>`:''}</div><p class='sub' id='pst'></p><button class='btn gold' id='pv'>Já paguei, verificar</button> <button class='btn' id='px'>Fechar</button></div>`;el.classList.add('on');
  if(typeof qrcode==='function'){try{const q=qrcode(0,'M');q.addData(pay);q.make();$('qr').innerHTML='<img alt="QR Code Pix" src="'+q.createDataURL(5,2)+'" style="width:210px;height:210px;image-rendering:pixelated;background:#fff;border-radius:8px">'}catch(e){}}
  $('px').onclick=close;$('pcp').focus();
  $('pcp').onclick=async()=>{try{await navigator.clipboard.writeText(pay);$('pst').textContent='Código copiado ✓'}catch(e){$('pc').select();try{document.execCommand('copy')}catch(x){}$('pst').textContent='Código selecionado: copie manualmente.'}};
  $('pv').onclick=async()=>{const st=$('pst');st.textContent='Verificando…';if(sb){try{await loadFresh()}catch(e){}}if(srv){try{await syncOrders()}catch(e){}if(owned.includes(w.id)){close();open(w.id);render();return}}if(D.released.includes(code)){owned=[...owned,w.id];ls.set('dw_owned',owned);close();open(w.id);render();return}
- let sent=srv;if(sb&&!srv){try{const r=await sb.from('orders').insert({code,wid:w.id,title:w.title,price:price(w),at:Date.now(),status:'pending'});sent=!r.error||r.error.code==='23505'}catch(e){}}
+ let sent=srv;
  st.innerHTML=(sent?'Pedido enviado ao vendedor. ':'')+'Pagamento ainda não confirmado pelo vendedor. Envie o comprovante com o pedido <b>'+code+'</b> e toque em “Já paguei, verificar” novamente depois.'}}
 function pendOrd(){const m=ls.get('dw_orders',{}),l=Object.keys(m).filter(c=>['pending','paid'].includes(m[c].st));return l.length?`<div class="panel"><b>Pedidos em andamento</b>${l.map(c=>{const w=all().find(x=>x.id===m[c].wid);return `<div class="row"><span>${esc(c)} · ${esc(w?w.title:'')}</span><button class="btn" data-ro="${esc(c)}">Ver status</button></div>`}).join('')}</div>`:''}
 function buyOpen(w){const el=$('pix'),prev=document.activeElement,close=()=>{el.classList.remove('on');if(prev&&prev.focus)prev.focus()},man=cfg&&cfg.key;
@@ -201,11 +201,11 @@ const fmt=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',h
 function salesSum(){const so=orders.filter(o=>['paid','released'].includes(o.status||'pending'));return{n:so.length,rev:so.reduce((a,o)=>a+(Number(o.price)||0),0)}}
 function rankHtml(){const r=Object.entries(D.sold||{}).sort((a,b)=>b[1]-a[1]).slice(0,10);return r.length?r.map(([id,n])=>{const w=items.find(x=>x.id===id);return `<div class="row"><span>${esc(w?w.title:id)}</span><span>${n} venda${n>1?'s':''}</span></div>`}).join(''):'<p class="sub">Ainda sem vendas liberadas.</p>'}
 function shown(){const A=all();return CATS.filter(c=>A.some(w=>catsOf(w).includes(c)))}
-async function setSt(c,st,extra){let r=await sb.from('orders').update(Object.assign({status:st},extra)).eq('code',c);if(r.error&&Object.keys(extra).length)r=await sb.from('orders').update({status:st}).eq('code',c);fail(r);orders=orders.map(o=>o.code===c?Object.assign({},o,{status:st},extra):o)}
+
 const ST={pending:'⏳ Pendente',paid:'💵 Pago',released:'✅ Liberado',rejected:'❌ Recusado',cancelled:'🚫 Cancelado',refunded:'↩ Estornado'},stOf=o=>o.status||'pending',ms=v=>{if(!v)return 0;const n=+v;return n||Date.parse(v)||0},pt=o=>ms(o.paid_at)||ms(o.released_at)||ms(o.at),ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' d'};let ordX=null,admInit=false,acts=[];
 const AI={order_created:['🆕','Novo pedido'],payment_approved:['💵','Pagamento aprovado'],payment_rejected:['❌','Pagamento recusado'],payment_mismatch:['⚠','Pagamento divergente'],order_released:['✅','Wallpaper liberado'],order_refunded:['↩','Estorno'],order_cancelled:['🚫','Pedido cancelado'],wallpaper_created:['🖼','Wallpaper adicionado'],wallpaper_featured:['⭐','Destaque ativado']};
 async function loadActivity(){if(!isAdmin)return;const r=await sb.from('activity_log').select('*').order('created_at',{ascending:false}).limit(15);acts=r.error?[]:(r.data||[])}
-async function admOrder(c,a){const g=await sb.auth.getSession(),t=g.data.session&&g.data.session.access_token,r=await fn('admin-order',{code:c,action:a},t);if(orders.some(o=>o.code===c))orders=orders.map(o=>o.code===c?Object.assign({},o,r.order):o);else await loadOrders();await loadActivity()}
+async function admOrder(c,a,reason){const g=await sb.auth.getSession(),t=g.data.session&&g.data.session.access_token,r=await fn('admin-order',{code:c,action:a,reason:reason||undefined},t);if(orders.some(o=>o.code===c))orders=orders.map(o=>o.code===c?Object.assign({},o,r.order):o);else await loadOrders();await loadActivity()}
 async function logAct(t,d,wid){try{const g=await sb.auth.getSession();await fn('admin-order',{action:'log',event_type:t,description:d,wid},g.data.session.access_token)}catch(e){}}
 function kp(){const so=orders.filter(o=>['paid','released'].includes(stOf(o))),t0=new Date().setHours(0,0,0,0),n=Date.now(),f=from=>{const l=so.filter(o=>pt(o)>=from);return[l.length,l.reduce((a,o)=>a+(+o.price||0),0)]};return[['Hoje',f(t0)],['7 dias',f(n-7*864e5)],['30 dias',f(n-30*864e5)]]}
 function actHtml(){return `<b>🕒 Atividade recente</b>${acts.length?acts.map(a=>{const i=AI[a.event_type]||['•',a.event_type];return `<div class="row"><span>${i[0]} <b>${i[1]}</b><br><small class="sub">${esc(a.description||'')}</small></span><span class="sub">${fmt(ms(a.created_at))}</span></div>`}).join(''):'<p class="sub">Sem atividade registrada ainda.</p>'}<p><button class="btn" data-m="r">↻ Atualizar</button></p>`}
@@ -227,7 +227,7 @@ function ordHtml(){const now=Date.now(),DAY=864e5,lim={today:new Date().setHours
  <div class="chk" style="margin-top:8px">${chips('s',[['all','Todos'],['pending','Pendentes'],['paid','Últimos pagos'],['released','Liberados'],['rejected','Recusados'],['closed','Cancelados/estornados']],ordSt)}</div>
  <div class="chk">${chips('p',[['all','Sempre'],['today','Hoje'],['7','7 dias'],['30','30 dias']],ordPer)}</div>
  ${L.length?L.map(ordRow).join(''):'<p class="sub">Nenhum pedido neste filtro.</p>'}`}
-async function ordAct(a,c){need();if(a==='rel'&&!confirm('Confirme que o dinheiro entrou no Mercado Pago antes de liberar. Continuar?'))return;await admOrder(c,{pay:'paid',rel:'release',rej:'reject',can:'cancel',rec:'reconcile'}[a]);if(a==='rec'){const o=orders.find(x=>x.code===c);if(!o||o.status!=='released')throw {message:'Nenhum pagamento aprovado encontrado no Mercado Pago para este pedido.'}}}
+async function ordAct(a,c){need();let rs;if(a==='rel'){rs=(prompt('Justificativa da liberação manual (mín. 3 caracteres). Confirme antes que o dinheiro entrou no Mercado Pago:')||'').trim();if(rs.length<3)throw {message:'Liberação cancelada: informe a justificativa.'}}await admOrder(c,{pay:'paid',rel:'release',rej:'reject',can:'cancel',rec:'reconcile'}[a],rs);if(a==='rec'){const o=orders.find(x=>x.code===c);if(!o||o.status!=='released')throw {message:'Nenhum pagamento aprovado encontrado no Mercado Pago para este pedido.'}}}
 const cleanCat=t=>(t||'').replace(/["'<>&`\\]/g,'').trim();
 function catAct(k,i){i=+i;const c=CATS[i];run(async()=>{need();if(k==='up'){if(i<1)return;[CATS[i-1],CATS[i]]=[CATS[i],CATS[i-1]]}else if(k==='ren'){const n=cleanCat(prompt('Novo nome para '+c,c));if(!n||n===c)return;if(CATS.some(x=>x.toLowerCase()===n.toLowerCase()))throw {message:'Essa categoria já existe.'};CATS[i]=n;items.forEach(w=>{if(catsOf(w).includes(c)){w.cats=catsOf(w).map(x=>x===c?n:x);w.cat=w.cats[0]}})}else{if(items.some(w=>catsOf(w).includes(c)))throw {message:'Há wallpapers nesta categoria. Mude a categoria deles antes de excluir.'};if(!confirm('Excluir a categoria '+c+'?'))return;CATS.splice(i,1)}D.cats=CATS;await commit()},'Salvo ✓')}
 let editId=null,delId=null,buying=null,cfg=null,orders=[],user=null;
@@ -247,11 +247,11 @@ const say=t=>{const m=$('ms');if(m)m.textContent=t};
 const need=()=>{if(!sb)throw {message:'Supabase não configurado no topo do script.'};if(!user)throw {message:'Faça login como administrador.'};if(!isAdmin)throw {message:'Esta conta não tem permissão de administrador.'}};
 const fail=r=>{if(r.error)throw {message:r.error.message||'erro'};return r.data};
 async function commit(){need();D.items=items;fail(await sb.from('catalog').upsert({id:1,data:D}))}
-async function release(c){need();await admOrder(c,'release')}
+async function release(c){need();const rs=(prompt('Justificativa da liberação manual (mín. 3 caracteres). Confirme antes que o dinheiro entrou no Mercado Pago:')||'').trim();if(rs.length<3)throw {message:'Informe a justificativa da liberação.'};await admOrder(c,'release',rs)}
 // Verificação de UX: a proteção real são as políticas RLS (ver seguranca.sql)
 async function checkAdmin(){isAdmin=false;adminErr='';if(!sb||!user)return;try{const r=await sb.from('admins').select('uid').eq('uid',user.id).maybeSingle();if(r.error)adminErr='Não foi possível verificar a permissão de admin: '+r.error.message;else if(!r.data)adminErr='A conta '+user.email+' não está na tabela admins.';isAdmin=!r.error&&!!r.data}catch(e){adminErr='Falha ao verificar a permissão de admin: '+((e&&e.message)||'erro')}}
 async function loadFresh(){const d=fail(await sb.from('catalog').select('data').eq('id',1).maybeSingle());if(d&&d.data)applyData(d.data);try{const r=await sb.rpc('dw_top_sellers');if(!r.error&&Array.isArray(r.data)){D.sold={};r.data.forEach(x=>D.sold[x.wid]=+x.n)}}catch(e){}}
-async function loadOrders(){if(!isAdmin)return;const r=await sb.from('orders').select('*').order('at',{ascending:false});if(r.error)throw {message:'Falha ao carregar pedidos: '+r.error.message};orders=r.data||[]}
+async function loadOrders(){throw {message:'Módulo de pedidos não carregado. Recarregue a página.'}}
 async function up(path,blob,bk){bk=bk||BUCKET;fail(await sb.storage.from(bk).upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'31536000'}));return bk===BUCKET?sb.storage.from(bk).getPublicUrl(path).data.publicUrl:path}
 async function shrink(file,max,q,wm){const bmp=await createImageBitmap(file),k=Math.min(1,max/bmp.width),c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);const x=c.getContext('2d');x.drawImage(bmp,0,0,c.width,c.height);if(wm){x.save();x.translate(c.width/2,c.height/2);x.rotate(-.6);x.font='800 '+Math.round(c.width/9)+'px system-ui';x.textAlign='center';x.fillStyle='rgba(255,255,255,.38)';x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=2;for(let i=-2;i<=2;i++){x.fillText('DARKWALL',0,i*c.width/3);x.strokeText('DARKWALL',0,i*c.width/3)}x.restore()}return new Promise(r=>c.toBlob(r,'image/jpeg',q))}
 async function run(f,ok){try{await f();render();say(ok||'Salvo ✓ Já aparece no site.')}catch(x){say('Erro: '+((x&&(x.message||x.code))||'falha'))}}
@@ -339,7 +339,7 @@ $('msh').onclick=()=>{const p=$('shp');if(p.style.display==='flex'){p.style.disp
  if($('snt'))$('snt').onclick=async()=>{try{await navigator.share({title:w.title,text:decodeURIComponent(t),url:shareUrl(w)});bump(w,'shares')}catch(e){}};
  p.onclick=e=>{if(e.target.dataset.s)bump(w,'shares')}};
 $('md').onclick=()=>{if(!unl(cur))buyOpen(cur);else download(cur)};
-$('view').innerHTML='<div class="empty">Carregando…</div>';$('soch').innerHTML=socHtml('mini');$('ft').innerHTML='<div class="soc">'+socHtml('full')+'</div><p>© DarkWall · Wallpapers gratuitos e premium</p><p style="opacity:.45;font-size:11px">versão 2026.12.02-d</p>';
+$('view').innerHTML='<div class="empty">Carregando…</div>';$('soch').innerHTML=socHtml('mini');$('ft').innerHTML='<div class="soc">'+socHtml('full')+'</div><p>© DarkWall · Wallpapers gratuitos e premium</p><p style="opacity:.45;font-size:11px">versão 2026.12.03-a</p>';
 (async()=>{
  try{
   if(sb){
@@ -480,14 +480,16 @@ shop=function(v){
 
 /* 8) Admin: quem comprou */
 let ordErr='',ordSrc='';
-const _lo=loadOrders;
 loadOrders=async function(){
   if(!isAdmin)return;
-  ordErr='';
-  try{const r=await fn('admin-order',{action:'list'},await tok());orders=r.orders||[];buyers=r.buyers||[];ordSrc='função admin-order';return}
-  catch(e){ordErr='admin-order: '+((e&&e.message)||'erro')}
-  try{await _lo();ordSrc='leitura direta';ordErr=''}catch(e){ordErr+=' · leitura direta: '+((e&&e.message)||'erro');orders=[]}
-  try{const b=await sb.from('buyers').select('*').order('total',{ascending:false}).limit(300);buyers=b.error?[]:(b.data||[])}catch(e){buyers=[]}};
+  ordErr='';ordSrc='';
+  try{
+    const r=await fn('admin-order',{action:'list'},await tok());
+    if(!Array.isArray(r.orders))throw new Error('A função não retornou a lista de pedidos.');
+    orders=r.orders;buyers=Array.isArray(r.buyers)?r.buyers:[];ordSrc='função admin-order';
+  }catch(e){
+    ordErr='Falha ao carregar pedidos: '+((e&&e.message)||'erro');orders=[];buyers=[];throw e;
+  }};
 /* Vendas: cards por pedido, "precisam de ação" no topo, filtros com contagem e agrupamento por dia */
 const ordNeed=o=>['pending','paid'].includes(stOf(o)),
  ordMatch=o=>!ordQ||(o.code+' '+(o.title||'')+' '+(o.buyer_email||'')+' '+(o.buyer_name||'')).toLowerCase().includes(ordQ),
