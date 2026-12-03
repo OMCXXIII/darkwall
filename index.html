@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DarkWall — Wallpapers gratuitos e premium</title><meta name="theme-color" content="#0b0b0d"><meta property="og:title" content="DarkWall"><meta property="og:description" content="Wallpapers gratuitos e premium para o seu celular."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%96%BC%EF%B8%8F%3C/text%3E%3C/svg%3E"><meta name="description" content="Wallpapers gratuitos e premium para o seu celular.">
+<title>DarkWall — Wallpapers gratuitos e premium</title><meta name="theme-color" content="#08090D"><meta property="og:title" content="DarkWall"><meta property="og:description" content="Wallpapers gratuitos e premium para o seu celular."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%96%BC%EF%B8%8F%3C/text%3E%3C/svg%3E"><meta name="description" content="Wallpapers gratuitos e premium para o seu celular.">
 <style id="css">
 :root{--bg:#0b0b0d;--card:#17171b;--tx:#f3efe6;--mut:#9a968c;--gold:#d4af37;--line:#2a2a30;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0b0d;--card:#17171b;--tx:#f3efe6;--mut:#9a968c;--gold:#d4af37;--line:#2a2a30;color-scheme:dark}}
@@ -83,6 +83,42 @@ button,select,input{font:inherit;color:inherit}
 .o2{display:flex;gap:6px 14px;flex-wrap:wrap;margin:6px 0;font-size:12px;color:var(--mut)}.o2 b{color:var(--tx)}
 .fold{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}.fold>summary{cursor:pointer;font-weight:600;padding:6px 0}
 .ongo{border:1px solid var(--gold);border-radius:14px;padding:2px 10px 8px;margin:10px 0;background:color-mix(in srgb,var(--gold) 7%,transparent)}
+</style><style id="dw2">
+/* DarkWall Cinematic 2.0 · Fase 1 · Design System (só aparência; nenhum ID, função ou evento foi alterado) */
+:root:root:root{--dw-bg:#08090D;--dw-bg2:#0E1118;--dw-surface:#151922;--dw-card:#1A202B;--dw-text:#F5F5F7;--dw-muted:#9299A5;--dw-accent:#00D8FF;--dw-premium:#C9A96E;--dw-ok:#38C98A;--dw-warn:#E8A64B;--dw-err:#EF6262;--dw-line:#252C3A;--dw-r:16px;--dw-r-lg:24px;--dw-sh:0 14px 40px rgba(0,0,0,.45);--bg:var(--dw-bg);--card:var(--dw-card);--tx:var(--dw-text);--mut:var(--dw-muted);--line:var(--dw-line);--gold:var(--dw-accent);color-scheme:dark}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;max-width:1120px}
+h1{font-size:26px;letter-spacing:.14em;font-weight:300}h1 b{font-weight:700;background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--dw-text);-webkit-text-fill-color:currentColor}h1 b::after{content:".";color:var(--dw-accent)}
+nav{background:rgba(8,9,13,.78);-webkit-backdrop-filter:blur(20px) saturate(140%);backdrop-filter:blur(20px) saturate(140%);border-top-color:var(--dw-line);padding-left:max(8px,calc((100% - 1120px)/2));padding-right:max(8px,calc((100% - 1120px)/2))}
+nav .chip{min-height:44px;border-radius:12px;color:var(--dw-muted)}nav .chip.on{background:color-mix(in srgb,var(--dw-accent) 16%,transparent);color:var(--dw-accent);font-weight:600}
+.chip,.btn{background:var(--dw-surface);border-color:var(--dw-line);transition:border-color .2s,background .2s,color .2s}
+.chip:not([style]),.btn:not([style]){min-height:40px}
+.chip:hover,.btn:hover{border-color:color-mix(in srgb,var(--dw-accent) 60%,var(--dw-line))}
+.chip.on,.btn.gold{background:var(--dw-accent);border-color:var(--dw-accent);color:#031318;font-weight:600}
+nav .chip.on:hover{border-color:transparent}
+:focus-visible{outline:2px solid var(--dw-accent);outline-offset:2px}
+.panel{background:var(--dw-surface);border-color:var(--dw-line);border-radius:var(--dw-r)}
+.panel input,.panel select{background:var(--dw-bg2);border-color:var(--dw-line);border-radius:10px}
+.w{border:1px solid var(--dw-line);border-radius:var(--dw-r);background-color:var(--dw-surface);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.w:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--dw-accent) 55%,transparent)}
+.w span{font-weight:500}
+.tag{background:rgba(8,9,13,.72);color:var(--dw-premium);border:1px solid color-mix(in srgb,var(--dw-premium) 55%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-weight:600}
+.tag.free{color:var(--dw-text);border-color:rgba(255,255,255,.18)}
+.hf{background:rgba(8,9,13,.55)}
+.hero{border-radius:var(--dw-r-lg);box-shadow:var(--dw-sh)}
+.hero::before{background:linear-gradient(180deg,transparent 30%,rgba(8,9,13,.92))}
+.hero h2{font-weight:600;letter-spacing:-.02em;font-size:clamp(28px,5vw,48px)}.hero small{color:var(--dw-accent);letter-spacing:.2em}
+.sec .eyebrow{font-size:19px;letter-spacing:-.01em;text-transform:none;color:var(--dw-text);font-weight:650;margin:0 0 12px}
+.lib{border-radius:20px;background:var(--dw-surface);border-color:var(--dw-line)}
+.pill{border-color:var(--dw-accent);color:var(--dw-accent)}
+.lib.gold{border-color:var(--dw-premium);background:linear-gradient(160deg,var(--dw-surface),color-mix(in srgb,var(--dw-premium) 13%,var(--dw-surface)))}
+.lib.gold .pill{background:var(--dw-premium);border-color:var(--dw-premium);color:#1a1405}
+.ct{border-radius:var(--dw-r);border-color:var(--dw-line)}
+#modal,#pix{background:rgba(4,5,8,.88);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+#big{border:1px solid var(--dw-line);border-radius:30px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.nv{background:rgba(21,25,34,.8);border:1px solid var(--dw-line)}
+#pix [style*="font-size:34px"]{color:var(--dw-premium)!important}
+.banner{background:#2a1316;border-color:#6b2a2e}
+@media(min-width:760px){.grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.hs .w{flex-basis:200px}}
 </style></head><body>
 <h1>Dark<b>Wall</b></h1>
 <p class="sub" id="sub">Wallpapers gratuitos e premium</p><div class="soc" id="soch"></div><div id="alert" role="alert" aria-live="polite"></div>
@@ -339,7 +375,7 @@ $('msh').onclick=()=>{const p=$('shp');if(p.style.display==='flex'){p.style.disp
  if($('snt'))$('snt').onclick=async()=>{try{await navigator.share({title:w.title,text:decodeURIComponent(t),url:shareUrl(w)});bump(w,'shares')}catch(e){}};
  p.onclick=e=>{if(e.target.dataset.s)bump(w,'shares')}};
 $('md').onclick=()=>{if(!unl(cur))buyOpen(cur);else download(cur)};
-$('view').innerHTML='<div class="empty">Carregando…</div>';$('soch').innerHTML=socHtml('mini');$('ft').innerHTML='<div class="soc">'+socHtml('full')+'</div><p>© DarkWall · Wallpapers gratuitos e premium</p><p style="opacity:.45;font-size:11px">versão 2026.12.03-a</p>';
+$('view').innerHTML='<div class="empty">Carregando…</div>';$('soch').innerHTML=socHtml('mini');$('ft').innerHTML='<div class="soc">'+socHtml('full')+'</div><p>© DarkWall · Wallpapers gratuitos e premium</p><p style="opacity:.45;font-size:11px">versão 2026.12.03-b · Fase 1</p>';
 (async()=>{
  try{
   if(sb){
