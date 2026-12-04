@@ -149,7 +149,25 @@ body{overflow-x:clip}h1{position:absolute!important;width:1px;height:1px;overflo
 .dws .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;max-height:none;overflow:visible}.dws .mg .row.mr{border:1px solid var(--dw-line);border-radius:14px;padding:10px;background:var(--dw-bg2)}
 .dwck{font-size:11px;color:var(--dw-muted);display:inline-flex;gap:5px;align-items:center}.dwck input{width:18px;height:18px;margin:0}
 #dwbk{position:sticky;top:60px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--dw-surface);border:1px solid var(--dw-line);border-radius:12px;padding:8px;margin:0 0 8px}#dwbk input,#dwbk select{width:96px;margin:0}
-</style></head><body>
+</style><style id="dw7">
+/* DarkWall Cinematic 2.0 · Seções 7–12 · Responsividade e desempenho · aditivo, só aparência */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+img{max-width:100%}
+input,select,textarea{font-size:16px}
+.chip,.btn,#dwhd .lk,#dwhd .lg{min-height:44px;touch-action:manipulation}
+.hf{width:44px;height:44px;touch-action:manipulation}
+.w,.ct,.lib,.dwrl{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.dws .mg{grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr))}
+#dwbk input,#dwbk select{width:min(96px,28vw)}
+.panel,.panel .row{min-width:0;overflow-wrap:anywhere}
+.panel input,.panel select{max-width:100%;box-sizing:border-box;min-height:40px}
+#modal{max-height:100vh;max-height:100dvh;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#pix{max-height:100vh;max-height:100dvh;-webkit-overflow-scrolling:touch}
+@media(max-height:520px) and (orientation:landscape){#big{height:min(60dvh,360px)}#modal{justify-content:flex-start}}
+@media(max-width:380px){#dwhd{padding-right:118px}#dwhd .lg{font-size:17px;margin-right:2px}.grid{gap:8px}}
+@media(hover:none){.w:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.dwsk{animation:none}}
+</style><link rel="preconnect" href="https://aojfjsiwwkwhbavpfyov.supabase.co" crossorigin></head><body>
 <h1>Dark<b>Wall</b></h1>
 <p class="sub" id="sub">Wallpapers gratuitos e premium</p><div class="soc" id="soch"></div><div id="alert" role="alert" aria-live="polite"></div>
 <nav id="nav" aria-label="Navegação principal"></nav><input id="q" type="search" aria-label="Buscar wallpapers" placeholder="Buscar wallpapers…" style="display:none;width:100%;box-sizing:border-box;padding:9px 12px;margin:2px 0 8px;border:1px solid var(--line);border-radius:99px;background:var(--card)"><div id="cats" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px"></div>
