@@ -849,4 +849,50 @@ render();
   if(w.premium&&!unl(w))ch.insertAdjacentHTML('afterend','<div class="dwtr"><span>🔒 Pagamento seguro pelo Mercado Pago (Pix ou cartão)</span><span>⚡ Liberação automática após a aprovação</span><span>📱 Fica na sua conta: baixe em qualquer aparelho</span></div>')}
 })();
 </script>
+<!--dw-social-->
+<script id="dw-social">
+/* DarkWall · redes sociais editaveis no admin (Desempenho > Trafego do site) */
+(function(){
+if(typeof SOC==='undefined'||typeof socHtml==='undefined'||typeof D==='undefined'||typeof trafHtml!=='function'||typeof admin!=='function')return;
+var NETS=[['instagram','Instagram'],['tiktok','TikTok'],['facebook','Facebook'],['youtube','YouTube'],['pinterest','Pinterest'],['kwai','Kwai'],['x','X (Twitter)'],['telegram','Telegram'],['whatsapp','WhatsApp'],['threads','Threads']];
+var H0='@omc.darkwall.ai',ICON={},DEF={};
+SOC.forEach(function(a){var k=String(a[0]).toLowerCase();ICON[k]=a[2];DEF[k]=a[1]});
+function letter(l){return '<svg viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="17.5" text-anchor="middle" font-size="15" font-weight="700" font-family="system-ui,sans-serif">'+l+'</text></svg>'}
+function hdl(){var h=D.social&&D.social.handle;if(h)return '@'+String(h).replace(/^@+/,'');return D.social?'nossas redes':''}
+function fixHandle(el){var h=hdl();if(el&&h)el.innerHTML=el.innerHTML.split(H0).join(esc(h))}
+function applySocial(){var s=D.social;if(!s||typeof s!=='object'||!s.links)return;
+ SOC.length=0;NETS.forEach(function(n){var u=safeUrl(s.links[n[0]]);if(u)SOC.push([n[1],u,ICON[n[0]]||letter(n[1].charAt(0))])})}
+function paintSocial(){var a=$('soch');if(a){a.innerHTML=SOC.length?socHtml('mini'):'';fixHandle(a)}
+ var f=document.querySelector('#ft .soc');if(f){f.innerHTML=SOC.length?socHtml('full'):'';fixHandle(f)}}
+var _ap=applyData;applyData=function(d){_ap(d);try{applySocial();paintSocial()}catch(e){console.warn('[DarkWall] redes',e)}};
+var _op=open;open=function(id){_op(id);try{fixHandle($('msoc'))}catch(e){}};
+function socAdmin(){
+ var L=(D.social&&D.social.links)||DEF,base=location.origin+location.pathname,h=(D.social&&D.social.handle!=null)?D.social.handle:H0;
+ return '<b>🔗 Redes sociais e links para as bios</b>'
+ +'<p class="sub">Cole o link do seu perfil em cada rede (em branco = não aparece). Eles aparecem no topo e no rodapé do site. “Copiar link da bio” gera o link do site para colocar na bio daquela rede, com rastreio de origem.</p>'
+ +'<div class="row" style="flex-wrap:wrap"><span style="flex:0 0 100px"><b>Nome exibido</b></span><input id="dwsh" placeholder="@seuusuario" value="'+esc(h)+'" style="flex:1 1 200px;min-width:0"></div>'
+ +NETS.map(function(n){return '<div class="row" style="flex-wrap:wrap"><span style="flex:0 0 100px"><b>'+esc(n[1])+'</b></span><input type="url" inputmode="url" data-sn="'+n[0]+'" placeholder="https://…" value="'+esc(L[n[0]]||'')+'" style="flex:1 1 200px;min-width:0"><button class="btn" data-sc="'+n[0]+'">Copiar link da bio</button></div>'}).join('')
+ +'<p><button class="btn gold" id="dwss">Salvar redes</button></p><p class="sub" id="dwsm" role="status"></p>'}
+var _tr=trafHtml;trafHtml=function(){var h=_tr(),i=h.indexOf('<b>🔗 Links para as bios'),j=h.indexOf('<p><button class="btn" data-m="r">');
+ return (i>-1&&j>i)?h.slice(0,i)+socAdmin()+h.slice(j):h+socAdmin()};
+function bindSocial(v){var sv=v.querySelector('#dwss');if(!sv)return;
+ var base=location.origin+location.pathname;
+ v.querySelectorAll('[data-sc]').forEach(function(b){b.onclick=async function(){var u=base+'?utm_source='+b.dataset.sc;
+  try{await navigator.clipboard.writeText(u);b.textContent='✓ Copiado';setTimeout(function(){b.textContent='Copiar link da bio'},1600)}catch(e){prompt('Copie o link:',u)}}});
+ sv.onclick=async function(){var m=$('dwsm'),old=D.social;if(m)m.textContent='Salvando…';
+  try{need();var links={};
+   for(var k=0;k<NETS.length;k++){var n=NETS[k],i=v.querySelector('[data-sn="'+n[0]+'"]'),val=((i&&i.value)||'').trim();if(!val)continue;
+    if(!/^https:\/\//i.test(val))throw {message:'O link de '+n[1]+' precisa começar com https://'};
+    var u=safeUrl(val);if(!u)throw {message:'Link inválido em '+n[1]+'.'};links[n[0]]=u}
+   var h=((v.querySelector('#dwsh')||{}).value||'').trim().replace(/\s+/g,'').replace(/^@+/,'').replace(/[^\w.\-]/g,'').slice(0,40);
+   D.social={handle:h,links:links};
+   try{await commit()}catch(e){D.social=old;throw e}
+   applySocial();paintSocial();if(m)m.textContent='Redes salvas ✓ Já aparecem no site.'}
+  catch(x){if(m)m.textContent='Erro: '+((x&&x.message)||'falha')}}}
+var _ad=admin;admin=function(v){_ad(v);try{bindSocial(v)}catch(e){console.warn('[DarkWall] redes',e)}};
+try{applySocial();paintSocial()}catch(e){}
+})();
+
+</script>
+<!--/dw-social-->
 </body></html>
