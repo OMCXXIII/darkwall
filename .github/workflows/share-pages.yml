@@ -1,0 +1,49 @@
+name: Share pages (og:image)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'scripts/build-share.mjs'
+      - '.github/workflows/share-pages.yml'
+  schedule:
+    - cron: '17 * * * *'   # a cada hora: pega wallpapers novos enviados pelo painel admin
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: share-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Gerar paginas e tags
+        run: node scripts/build-share.mjs
+      - name: Commit
+        id: commit
+        run: |
+          git config user.name "darkwall-bot"
+          git config user.email "darkwall-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "chore: atualizar paginas de compartilhamento e og tags"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Republicar o Pages
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
