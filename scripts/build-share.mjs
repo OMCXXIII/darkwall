@@ -121,6 +121,19 @@ const NEW = "const shareUrl=w=>location.origin+location.pathname.replace(/[^/]*$
 if (out.includes(OLD)) out = out.replace(OLD, () => NEW);
 else if (!out.includes(NEW)) console.warn('AVISO: nao achei a linha shareUrl; o botao Compartilhar nao foi alterado.');
 
+// ---------- 2b) originais premium em alta resolucao ----------
+const patch = (label, from, to) => {
+  if (out.includes(to)) return;
+  if (out.includes(from)) out = out.replace(from, () => to);
+  else console.warn('AVISO: nao achei "' + label + '" no index.html; nada alterado.');
+};
+patch('shrink',
+  "async function shrink(file,max,q,wm){const bmp=await createImageBitmap(file),k=Math.min(1,max/bmp.width),",
+  "async function shrink(file,max,q,wm,lg){const bmp=await createImageBitmap(file),k=Math.min(1,max/(lg?Math.max(bmp.width,bmp.height):bmp.width)),");
+patch('original privado',
+  "await up(P,await shrink(fs[i],1440,.88),PRIV)",
+  "await up(P,await shrink(fs[i],3840,.9,false,true),PRIV)");
+
 // ---------- 3) admin: redes sociais editaveis (Desempenho > Trafego) ----------
 const SOCIAL_JS = String.raw`/* DarkWall · redes sociais editaveis no admin (Desempenho > Trafego do site) */
 (function(){
