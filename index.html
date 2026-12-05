@@ -895,4 +895,126 @@ try{applySocial();paintSocial()}catch(e){}
 
 </script>
 <!--/dw-social-->
+<!--dw-ordem-->
+<script id="dw-ordem">
+/* DarkWall · ordem manual dos wallpapers (admin > Conteúdo > Gerenciar wallpapers)
+   Módulo aditivo, carregado DEPOIS dos demais: só encadeia funções que já existem; nenhuma linha original foi removida. */
+(function(){
+if(typeof admin!=='function'||typeof rowHtml!=='function'||typeof mgRefresh!=='function'||typeof mgList!=='function'||typeof commit!=='function'||typeof applyData!=='function'){console.warn('[DarkWall] ordem: módulos base não encontrados');return}
+var dirty=false,saving=false,timer=0,msgT='',dg=null;
+
+/* 1) A ordem fica salva no catálogo (D.order). Itens novos (fora da lista) aparecem primeiro, como antes. */
+function byOrder(){
+  if(!Array.isArray(D.order)||!D.order.length)return false;
+  var pos=new Map();D.order.forEach(function(id,i){pos.set(id,i)});
+  items.sort(function(a,b){var pa=pos.has(a.id),pb=pos.has(b.id);
+    if(pa&&pb)return pos.get(a.id)-pos.get(b.id);
+    if(pa!==pb)return pa?1:-1;
+    return (b.created||0)-(a.created||0)});
+  return true}
+var _ap=applyData;
+applyData=function(d){_ap(d);try{byOrder()}catch(e){console.warn('[DarkWall] ordem',e)}};
+/* se o catálogo já tinha chegado antes deste módulo carregar, aplica a ordem agora */
+try{if(items.length&&byOrder()&&typeof render==='function')render()}catch(e){console.warn('[DarkWall] ordem',e)}
+var _cm=commit;
+commit=function(){D.order=items.map(function(w){return w.id});return _cm.apply(this,arguments)};
+
+/* 2) Preserva o que já existia: "Novidades" continua sendo os mais recentes por data,
+      e a ordenação "Mais recentes" continua disponível (a opção padrão passa a ser a ordem da loja). */
+var _home=home;
+home=function(v){_home(v);try{
+  var n=(D.set&&D.set.nNew)||12,L=all().slice().sort(function(a,b){return (b.created||0)-(a.created||0)}).slice(0,n);
+  v.querySelectorAll('.sec').forEach(function(s){var e=s.querySelector(':scope>.eyebrow');
+    if(e&&e.textContent.trim()==='Novidades'){var g=s.querySelector('.grid');if(g)g.innerHTML=L.map(card).join('')}})
+}catch(e){console.warn('[DarkWall] ordem',e)}};
+var so=$('dwsort');
+if(so){var o0=so.querySelector('option[value="new"]');if(o0)o0.textContent='Ordem da loja';
+  if(!so.querySelector('option[value="date"]')){var o1=document.createElement('option');o1.value='date';o1.textContent='Mais recentes';so.appendChild(o1)}}
+var _rm=renderMain;
+renderMain=function(){_rm();try{
+  var s=$('dwsort'),g=$('view').querySelector(':scope>.grid');
+  if(s&&g&&s.value==='date'){var m=new Map();all().forEach(function(w){m.set(w.id,w.created||0)});
+    Array.prototype.slice.call(g.children).sort(function(a,b){return (m.get(b.dataset.id)||0)-(m.get(a.dataset.id)||0)}).forEach(function(c){g.appendChild(c)})}
+}catch(e){console.warn('[DarkWall] ordem',e)}};
+
+/* 3) Estilo */
+var st=document.createElement('style');
+st.textContent='.dwmv{display:flex;gap:4px;align-items:center;flex:1 1 100%}'
++'.dwmv .btn{min-height:40px;min-width:40px;padding:0 10px}'
++'.dwmv .dwdg{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;margin-right:auto;font-variant-numeric:tabular-nums}'
++'.row.mr.dwdrag{opacity:.55;outline:2px dashed var(--dw-accent,var(--gold))}'
++'.row.mr.dwover{outline:2px solid var(--dw-accent,var(--gold));background:color-mix(in srgb,var(--dw-accent,var(--gold)) 12%,var(--dw-bg2,var(--bg)))}'
++'.row.mr.dwfx{animation:dwfx 1s}@keyframes dwfx{from{background:color-mix(in srgb,var(--dw-accent,var(--gold)) 30%,transparent)}to{background:transparent}}'
++'#dwoh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}';
+document.head.appendChild(st);
+
+/* 4) Botões e alça de arrastar em cada linha da lista */
+var _rh=rowHtml;
+rowHtml=function(w){var h=_rh(w);if(typeof editId!=='undefined'&&editId===w.id)return h;
+  var id=esc(w.id),n=items.indexOf(w)+1;
+  return h.replace('<div class="row mr">',function(){return '<div class="row mr" data-wid="'+id+'">'})
+   .replace('<span class="ma">',function(){return '<span class="ma"><span class="dwmv"><button class="btn dwdg" data-dg="'+id+'" aria-label="Arrastar para reordenar (posição '+n+')" title="Arraste para reordenar">⠿ '+n+'</button><button class="btn" data-mv="top" data-id="'+id+'" aria-label="Mover para o topo" title="Topo">⤒</button><button class="btn" data-mv="up" data-id="'+id+'" aria-label="Subir">↑</button><button class="btn" data-mv="down" data-id="'+id+'" aria-label="Descer">↓</button></span>'})};
+
+var _mg=mgRefresh;
+mgRefresh=function(){_mg();try{
+  var l=$('mgl'),g=l&&l.querySelector('.mg');if(!g)return;
+  var f=(typeof admC!=='undefined'&&admC!=='Todas')||(typeof admF!=='undefined'&&admF!=='all')||(typeof admQ!=='undefined'&&admQ);
+  g.insertAdjacentHTML('beforebegin','<div id="dwoh" class="sub"><span>↕ Arraste pelo <b>⠿</b> ou use <b>↑ ↓ ⤒</b>. A ordem vale para o site todo e salva sozinha.'+(f?' <b style="color:var(--dw-warn,#e8a64b)">Filtro ativo: só reordena entre os itens visíveis. Para ordem exata, use “Todos”.</b>':'')+'</span> <button class="btn" data-mv="save">Salvar agora</button> <span id="dwos" role="status">'+esc(msgT)+'</span></div>')
+}catch(e){console.warn('[DarkWall] ordem',e)}};
+
+/* 5) Mover e salvar */
+function msg(t){msgT=t;var e=$('dwos');if(e)e.textContent=t}
+function guard(){try{need();return true}catch(e){msg((e&&e.message)||'Sem permissão.');return false}}
+function place(id,target){var a=items.findIndex(function(x){return x.id===id}),b=items.findIndex(function(x){return x.id===target});
+  if(a<0||b<0||a===b)return false;items.splice(b,0,items.splice(a,1)[0]);return true}
+function flash(id){var r=document.querySelector('.row.mr[data-wid="'+((window.CSS&&CSS.escape)?CSS.escape(id):id)+'"]');if(!r)return;
+  var b=r.getBoundingClientRect();if(b.top<70||b.bottom>innerHeight-70)r.scrollIntoView({block:'center'});
+  r.classList.add('dwfx');setTimeout(function(){r.classList.remove('dwfx')},1000)}
+function saveSoon(){dirty=true;msg('Ordem alterada… salvando');clearTimeout(timer);timer=setTimeout(flush,900)}
+async function flush(){clearTimeout(timer);if(saving||!dirty)return;saving=true;dirty=false;msg('Salvando…');var ok=true;
+  try{need();await commit();msg('Ordem salva ✓ Já aparece no site.')}
+  catch(e){ok=false;dirty=true;msg('Erro ao salvar: '+((e&&e.message)||'falha')+' — toque em “Salvar agora”.')}
+  saving=false;if(ok&&dirty)saveSoon()}
+function changed(id){mgRefresh();flash(id);saveSoon()}
+
+$('view').addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-mv]');if(!b||!user||!isAdmin)return;
+  var k=b.dataset.mv,id=b.dataset.id;
+  if(k==='save'){flush();return}
+  if(!guard())return;
+  if(k==='top'){var a=items.findIndex(function(x){return x.id===id});if(a>0){items.unshift(items.splice(a,1)[0]);changed(id)}return}
+  var L=mgList(),i=L.findIndex(function(x){return x.id===id}),j=k==='up'?i-1:i+1;
+  if(i<0||j<0||j>=L.length)return;
+  if(place(id,L[j].id))changed(id)});
+
+/* 6) Arrastar (mouse e toque) pela alça ⠿, com rolagem automática nas bordas */
+function hover(x,y){if(!dg)return;
+  var el=document.elementFromPoint(x,y),r=el&&el.closest?el.closest('.row.mr[data-wid]'):null;if(r===dg.row)r=null;
+  if(dg.over!==r){if(dg.over)dg.over.classList.remove('dwover');if(r)r.classList.add('dwover');dg.over=r}}
+function tick(){if(!dg)return;
+  if(dg.vy)scrollBy(0,dg.vy);
+  hover(dg.x,dg.y);
+  dg.raf=requestAnimationFrame(tick)}
+document.addEventListener('pointerdown',function(e){
+  var h=e.target.closest&&e.target.closest('[data-dg]');if(!h||!user||!isAdmin)return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(!guard())return;
+  e.preventDefault();
+  var row=h.closest('.row.mr');if(!row)return;
+  dg={id:h.dataset.dg,row:row,over:null,x:e.clientX,y:e.clientY,vy:0,raf:0};
+  row.classList.add('dwdrag');document.body.style.userSelect='none';
+  try{h.setPointerCapture(e.pointerId)}catch(x){}
+  dg.raf=requestAnimationFrame(tick)});
+document.addEventListener('pointermove',function(e){if(!dg)return;
+  dg.x=e.clientX;dg.y=e.clientY;dg.vy=e.clientY<90?-14:(e.clientY>innerHeight-90?14:0);hover(dg.x,dg.y)});
+function endDrag(e){if(!dg)return;if(e.type==='pointerup')hover(e.clientX,e.clientY);var d=dg;dg=null;cancelAnimationFrame(d.raf);
+  d.row.classList.remove('dwdrag');document.body.style.userSelect='';
+  if(d.over){d.over.classList.remove('dwover');
+    if(e.type==='pointerup'&&place(d.id,d.over.dataset.wid))changed(d.id)}}
+document.addEventListener('pointerup',endDrag);
+document.addEventListener('pointercancel',endDrag);
+addEventListener('beforeunload',function(e){if(dirty||saving){e.preventDefault();e.returnValue=''}});
+})();
+</script>
+<!--/dw-ordem-->
 </body></html>
