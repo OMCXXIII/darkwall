@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>DarkWall — Wallpapers gratuitos e premium</title><meta name="theme-color" content="#08090D"><meta property="og:title" content="DarkWall"><meta property="og:description" content="Wallpapers gratuitos e premium para o seu celular."><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%96%BC%EF%B8%8F%3C/text%3E%3C/svg%3E"><meta name="description" content="Wallpapers gratuitos e premium para o seu celular.">
+<title>DarkWall — Wallpapers gratuitos e premium</title><meta name="theme-color" content="#08090D"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%96%BC%EF%B8%8F%3C/text%3E%3C/svg%3E"><meta name="description" content="Wallpapers gratuitos e premium para o seu celular.">
 <style id="css">
 :root{--bg:#0b0b0d;--card:#17171b;--tx:#f3efe6;--mut:#9a968c;--gold:#d4af37;--line:#2a2a30;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b0b0d;--card:#17171b;--tx:#f3efe6;--mut:#9a968c;--gold:#d4af37;--line:#2a2a30;color-scheme:dark}}
@@ -176,7 +176,21 @@ body{overflow-x:clip}h1{position:absolute!important;width:1px;height:1px;overflo
  .dwrl{flex-basis:72px}
 }
 @media(max-width:759px) and (max-height:520px){#big{height:80vh;height:80dvh;min-height:220px}}
-</style></head><body>
+</style><!--dw-og-->
+<link rel="canonical" href="https://omcxxiii.github.io/darkwall/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DarkWall">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="DarkWall — Wallpapers gratuitos e premium">
+<meta property="og:description" content="Wallpapers gratuitos e premium para o seu celular. Baixe grátis ou compre a partir de R$ 1,99.">
+<meta property="og:url" content="https://omcxxiii.github.io/darkwall/">
+<meta property="og:image" content="https://aojfjsiwwkwhbavpfyov.supabase.co/storage/v1/object/public/wallpapers/img/w_mx9tmul90.jpg">
+<meta property="og:image:alt" content="DarkWall — wallpapers para celular">
+<meta name="twitter:image" content="https://aojfjsiwwkwhbavpfyov.supabase.co/storage/v1/object/public/wallpapers/img/w_mx9tmul90.jpg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="DarkWall — Wallpapers gratuitos e premium">
+<meta name="twitter:description" content="Wallpapers gratuitos e premium para o seu celular. Baixe grátis ou compre a partir de R$ 1,99.">
+<!--/dw-og--></head><body>
 <h1>Dark<b>Wall</b></h1>
 <p class="sub" id="sub">Wallpapers gratuitos e premium</p><div class="soc" id="soch"></div><div id="alert" role="alert" aria-live="polite"></div>
 <nav id="nav" aria-label="Navegação principal"></nav><input id="q" type="search" aria-label="Buscar wallpapers" placeholder="Buscar wallpapers…" style="display:none;width:100%;box-sizing:border-box;padding:9px 12px;margin:2px 0 8px;border:1px solid var(--line);border-radius:99px;background:var(--card)"><div id="cats" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px"></div>
@@ -289,7 +303,7 @@ function trafHtml(){const days=[...Array(14)].map((_,i)=>bd(13-i)),byDay={},bySr
  <b>🌐 De onde vêm (30 dias)</b>${srcs.length?srcs.map(([s2,n])=>`<div class="row"><span>${esc(s2)}</span><span>${n} · ${Math.round(n/tot*100)}%</span></div>`).join(''):'<p class="sub">Sem dados ainda.</p>'}
  <b>🧮 Totais acumulados</b><div class="stats" style="margin:8px 0"><div><b>${nf(sm('views'))}</b>Visualizações</div><div><b>${nf(sm('favs'))}</b>Curtidas</div><div><b>${nf(sm('downloads'))}</b>Downloads</div><div><b>${nf(sm('shares'))}</b>Shares</div></div>
  <b>🔗 Links para as bios (mostram a origem)</b><div class="lnk">Instagram: <b>${base}?utm_source=instagram</b></div><div class="lnk">TikTok: <b>${base}?utm_source=tiktok</b></div><div class="lnk">Facebook: <b>${base}?utm_source=facebook</b></div><p><button class="btn" data-m="r">↻ Atualizar números</button></p>`}
-const shareUrl=w=>location.origin+location.pathname+'#img='+encodeURIComponent(w.id);
+const shareUrl=w=>location.origin+location.pathname.replace(/[^/]*$/,'')+'i/'+encodeURIComponent(w.id)+'.html';
 const fmt=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function salesSum(){const so=orders.filter(o=>['paid','released'].includes(o.status||'pending'));return{n:so.length,rev:so.reduce((a,o)=>a+(Number(o.price)||0),0)}}
 function rankHtml(){const r=Object.entries(D.sold||{}).sort((a,b)=>b[1]-a[1]).slice(0,10);return r.length?r.map(([id,n])=>{const w=items.find(x=>x.id===id);return `<div class="row"><span>${esc(w?w.title:id)}</span><span>${n} venda${n>1?'s':''}</span></div>`}).join(''):'<p class="sub">Ainda sem vendas liberadas.</p>'}
