@@ -149,6 +149,33 @@ body{overflow-x:clip}h1{position:absolute!important;width:1px;height:1px;overflo
 .dws .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;max-height:none;overflow:visible}.dws .mg .row.mr{border:1px solid var(--dw-line);border-radius:14px;padding:10px;background:var(--dw-bg2)}
 .dwck{font-size:11px;color:var(--dw-muted);display:inline-flex;gap:5px;align-items:center}.dwck input{width:18px;height:18px;margin:0}
 #dwbk{position:sticky;top:60px;z-index:5;display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--dw-surface);border:1px solid var(--dw-line);border-radius:12px;padding:8px;margin:0 0 8px}#dwbk input,#dwbk select{width:96px;margin:0}
+
+/* DarkWall · Fase 7 · visualizador mobile, edição de pedidos, conversão (aditivo) */
+.dwtr{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dw-muted);background:var(--dw-surface);border:1px solid var(--dw-line);border-radius:12px;padding:8px 12px}
+.dwrl{position:relative}.dwrl[data-pm]::after{content:"★";position:absolute;top:4px;right:5px;font-size:12px;color:var(--dw-premium);text-shadow:0 1px 3px #000}
+.dwch .dwhot{color:var(--dw-warn);border-color:var(--dw-warn)}
+#dwed{position:fixed;inset:0;z-index:40;background:rgba(4,5,8,.9);display:flex;justify-content:center;overflow:auto;padding:16px;box-sizing:border-box}
+#dwed .panel{width:min(100%,460px);margin:auto;background:var(--dw-surface);border-radius:20px;padding:18px}
+#dwed h3{margin:0 0 4px}#dwed label{display:block;font-size:12px;color:var(--dw-muted);margin:10px 0 0}
+#dwed input,#dwed select{display:block;width:100%;box-sizing:border-box;margin:4px 0 0;min-height:44px;font-size:16px;color:var(--dw-text);background:var(--dw-bg);border:1px solid var(--dw-line);border-radius:10px;padding:8px 10px}
+.edb{display:flex;gap:8px;margin-top:14px}.edb .btn{min-height:44px;flex:1}
+@media(max-width:759px){
+ #modal{padding:0;gap:0;justify-content:flex-start;align-items:stretch;overscroll-behavior:contain}
+ #big{order:1;flex:0 0 auto;align-self:center;box-sizing:border-box;margin:calc(10px + env(safe-area-inset-top,0px)) 0 0;width:auto;max-width:calc(100% - 24px);height:calc(100vh - 210px);height:calc(100dvh - 210px - env(safe-area-inset-top,0px));min-height:300px;aspect-ratio:9/16;border-radius:24px}
+ #mt{order:2;text-align:center;font-size:18px;font-weight:600;padding:10px 16px 0}
+ #mst{order:3;padding:6px 16px 0}
+ #mi{order:4;text-align:center;font-size:12px;color:var(--dw-muted);padding:4px 16px 0}
+ #dwdet{order:5;width:100%;box-sizing:border-box;padding:12px 16px 18px}
+ #msoc{order:6;padding:0 16px 16px}
+ #shp{order:7;padding:0 12px 8px;justify-content:center}
+ #mact{order:8;position:sticky;bottom:0;z-index:6;margin-top:auto;display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(8,9,13,.97);border-top:1px solid var(--dw-line)}
+ #mact .btn{min-height:46px;padding:0 6px;font-size:13px;display:flex;align-items:center;justify-content:center}
+ #md{grid-column:1/-1;grid-row:1;min-height:52px!important;font-size:16px!important}
+ #mf{grid-row:2;grid-column:1}#msh{grid-row:2;grid-column:2}#mx{grid-row:2;grid-column:3}
+ .nv{top:calc(50vh - 114px);top:calc(50dvh - 114px);width:38px;height:38px;font-size:20px}
+ .dwrl{flex-basis:72px}
+}
+@media(max-width:759px) and (max-height:520px){#big{height:80vh;height:80dvh;min-height:220px}}
 </style></head><body>
 <h1>Dark<b>Wall</b></h1>
 <p class="sub" id="sub">Wallpapers gratuitos e premium</p><div class="soc" id="soch"></div><div id="alert" role="alert" aria-live="polite"></div>
@@ -156,7 +183,7 @@ body{overflow-x:clip}h1{position:absolute!important;width:1px;height:1px;overflo
 <div id="view"></div>
 <footer id="ft"></footer>
 <div id="pix" role="dialog" aria-modal="true" aria-label="Pagamento via Pix"></div><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><button class="nv" id="mpv" aria-label="Wallpaper anterior">‹</button><button class="nv r" id="mnx" aria-label="Próximo wallpaper">›</button><div id="big"><div id="clk"></div><div id="wm" class="lock" style="display:none"></div></div><div id="mt" style="color:#fff"></div><div id="mst"></div><div id="mi"></div>
-<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" id="mf">♡ Favoritar</button><button class="btn gold" id="md">Baixar</button><button class="btn" id="msh">↗ Compartilhar</button><button class="btn" id="mx">Fechar</button></div><div id="shp" style="display:none;flex-wrap:wrap;gap:8px;margin-top:8px"></div><div id="msoc"></div></div>
+<div id="mact" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" id="mf">♡ Favoritar</button><button class="btn gold" id="md">Baixar</button><button class="btn" id="msh">↗ Compartilhar</button><button class="btn" id="mx">Fechar</button></div><div id="shp" style="display:none;flex-wrap:wrap;gap:8px;margin-top:8px"></div><div id="msoc"></div></div>
 
  <script>
 let D={items:[],pix:null,released:[],set:{nFeat:8,nNew:12}};
@@ -727,8 +754,8 @@ const _open=open;open=function(id){_open(id);try{det()}catch(e){console.warn('[D
 function det(){const w=cur;if(!w)return;let b=$('dwdet');if(!b){b=document.createElement('div');b.id='dwdet';$('modal').appendChild(b);
  b.onclick=e=>{const r=e.target.closest('[data-rid]');if(r)open(r.dataset.rid);const s=e.target.closest('[data-ros]');if(s)retOpen(s.dataset.ros)}}
  const o=ls.get('dw_orders',{}),pc=Object.keys(o).find(k=>o[k].wid===w.id&&['pending','paid'].includes(o[k].st)),
- rel=all().filter(x=>x.id!==w.id&&catsOf(x).some(c=>catsOf(w).includes(c))).slice(0,8);
- b.innerHTML=`<div class="dwch"><span>${esc(catsOf(w).join(' · '))}</span><span id="dwpr">…</span><span class="${w.premium?'pm':''}">${w.premium?(unl(w)?'Premium · adquirido':'Premium'):'Grátis'}</span></div>${pc&&!unl(w)?`<div class="dwpend">⏳ Pedido <b>${esc(pc)}</b> em andamento. <button class="btn" data-ros="${esc(pc)}">Ver status</button></div>`:''}${rel.length?`<div class="eyebrow">Relacionados</div><div class="dwrt">${rel.map(x=>`<button class="dwrl" data-rid="${esc(x.id)}" aria-label="${esc(x.title)}" style="${bg(x.thumb?{url:x.thumb}:x)}"></button>`).join('')}</div>`:''}`;
+ rel=all().filter(x=>x.id!==w.id&&catsOf(x).some(c=>catsOf(w).includes(c))).sort((a,c)=>(c.premium?1:0)-(a.premium?1:0)).slice(0,8);
+ b.innerHTML=`<div class="dwch"><span>${esc(catsOf(w).join(' · '))}</span><span id="dwpr">…</span><span class="${w.premium?'pm':''}">${w.premium?(unl(w)?'Premium · adquirido':'Premium'):'Grátis'}</span></div>${pc&&!unl(w)?`<div class="dwpend">⏳ Pedido <b>${esc(pc)}</b> em andamento. <button class="btn" data-ros="${esc(pc)}">Ver status</button></div>`:''}${rel.length?`<div class="eyebrow">Relacionados</div><div class="dwrt">${rel.map(x=>`<button class="dwrl" data-rid="${esc(x.id)}"${x.premium?' data-pm="1"':''} aria-label="${esc(x.title)}" style="${bg(x.thumb?{url:x.thumb}:x)}"></button>`).join('')}</div>`:''}`;
  const u=safeUrl(w.thumb||w.url);if(u){const i=new Image();i.onload=()=>{const r=i.naturalHeight/i.naturalWidth,K=[[9,16],[9,19.5],[3,4],[2,3],[1,1]].map(k=>[k,Math.abs(k[1]/k[0]-r)]).sort((a,c)=>a[1]-c[1])[0],e=$('dwpr');if(e&&cur===w)e.textContent='Proporção '+(K[1]<.04?K[0][0]+':'+K[0][1]:'1:'+r.toFixed(2))};i.src=u}else $('dwpr').remove()}
 /* ── FASE 3 · área do usuário (só quando há login; sem login permanece o convite original) ── */
 const _shop=shop;shop=function(v){_shop(v);if(user)acct(v)};
@@ -761,6 +788,51 @@ const _ad=admin;admin=function(v){_ad(v);if(!user||!isAdmin)return;v.classList.a
  const sp=v.querySelector(':scope>.panel.stats');if(sp){const T=Object.values(stats),sm=k=>T.reduce((s,x)=>s+(+x[k]||0),0),vis=visits.reduce((s,r)=>s+(+r.visits||0),0);
   sp.insertAdjacentHTML('beforeend',`<div><b>${orders.length}</b>Pedidos</div><div><b>${pend()}</b>Pendentes</div><div><b>${nf(sm('downloads'))}</b>Downloads</div><div><b>${nf(sm('favs'))}</b>Favoritos</div><div><b>${nf(vis)}</b>Visitas 30d</div>`)}};
 render();
+})();
+
+/* ── FASE 7 · editar pedidos (inclusive antigos) + reforço de conversão ── */
+(function(){
+ const ST7=[['pending','⏳ Pendente'],['paid','💵 Pago'],['released','✅ Liberado'],['rejected','❌ Recusado'],['cancelled','🚫 Cancelado'],['refunded','↩ Estornado']];
+ if(typeof ordRow==='function'){const _r=ordRow;ordRow=function(o){const h=_r(o),b='<button class="btn" data-o="edit" data-c="'+esc(o.code)+'">✏ Editar</button>';return h.replace(/(<div class="oc-a">[\s\S]*?)(<\/div>)/,function(m,a,c){return a+b+c})}}
+ const setO=(c,r)=>{orders=orders.map(x=>x.code===c?Object.assign({},x,r.order):x)};
+ function edDlg(code){
+  const o=orders.find(x=>x.code===code);if(!o)return;
+  const old=document.getElementById('dwed');if(old)old.remove();
+  const d=document.createElement('div');d.id='dwed';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
+  const f=(id,l,v,t)=>'<label>'+l+'<input id="'+id+'" type="'+(t||'text')+'" value="'+esc(v==null?'':String(v))+'" autocomplete="off"></label>';
+  d.innerHTML='<div class="panel"><h3>✏ Editar pedido '+esc(code)+'</h3><p class="sub">'+esc(o.title||'')+' · '+(o.provider==='mercado_pago'?'Mercado Pago':'Pix manual')+'. Toda edição fica registrada na Atividade, com o antes e o depois.</p>'
+   +'<label>Status<select id="edst">'+ST7.map(s=>'<option value="'+s[0]+'"'+(s[0]===stOf(o)?' selected':'')+'>'+s[1]+'</option>').join('')+'</select></label>'
+   +f('edn','Nome do comprador',o.buyer_name)+f('edm','E-mail',o.buyer_email,'email')+f('edp','Telefone',o.buyer_phone,'tel')+f('edv','Valor (R$)',o.price)+f('edi','ID do pagamento (Mercado Pago)',o.payment_id)+f('edd','Detalhe / observação',o.status_detail)
+   +'<label>Motivo da edição (obrigatório)<input id="edr" placeholder="Ex.: pagamento conferido no extrato" autocomplete="off"></label>'
+   +'<p class="sub" id="edw">Liberado concede o download ao comprador; Recusado, Cancelado e Estornado bloqueiam.</p>'
+   +'<div class="edb"><button class="btn gold" id="edsv">Salvar</button><button class="btn" id="edcx">Cancelar</button></div></div>';
+  document.body.appendChild(d);
+  $('edcx').onclick=()=>d.remove();
+  $('edsv').onclick=async()=>{
+   const rs=$('edr').value.trim();if(rs.length<3){$('edw').textContent='Informe o motivo (mín. 3 caracteres).';return}
+   const cur0={status:stOf(o),buyer_name:o.buyer_name||'',buyer_email:o.buyer_email||'',buyer_phone:o.buyer_phone||'',price:String(o.price==null?'':o.price),payment_id:o.payment_id||'',status_detail:o.status_detail||''};
+   const nw={status:$('edst').value,buyer_name:$('edn').value.trim(),buyer_email:$('edm').value.trim(),buyer_phone:$('edp').value.trim(),price:$('edv').value.trim().replace(',','.'),payment_id:$('edi').value.trim(),status_detail:$('edd').value.trim()};
+   const fields={};Object.keys(nw).forEach(k=>{if(nw[k]!==cur0[k])fields[k]=nw[k]});
+   if(!Object.keys(fields).length){$('edw').textContent='Nenhuma alteração para salvar.';return}
+   if(fields.price!==undefined&&o.provider==='mercado_pago'&&['pending','rejected','cancelled'].includes(stOf(o))&&!confirm('Alterar o valor de um pedido do Mercado Pago ainda não pago pode impedir a liberação automática (o valor pago precisa bater). Continuar?'))return;
+   const b=$('edsv');b.disabled=true;b.textContent='Salvando…';
+   try{const r=await fn('admin-order',{action:'edit',code:code,fields:fields,reason:rs},await tok());setO(code,r);try{await loadActivity()}catch(e){}d.remove();render();say('Pedido '+code+' atualizado ✓')}
+   catch(e){b.disabled=false;b.textContent='Salvar';$('edw').textContent='Erro: '+((e&&e.message)||'falha')}}}
+ async function revoke(c){
+  const rs=(prompt('Motivo para revogar o acesso (mín. 3 caracteres). O comprador perde o download:')||'').trim();
+  if(rs.length<3){say('Revogação cancelada: informe o motivo.');return}
+  try{const r=await fn('admin-order',{action:'edit',code:c,fields:{status:'rejected'},reason:rs},await tok());setO(c,r);try{await loadActivity()}catch(e){}render();say('Acesso revogado ✓')}
+  catch(e){say('Erro: '+((e&&e.message)||'falha'))}}
+ const V=$('view');
+ if(V)V.addEventListener('click',function(e){const b=e.target.closest&&e.target.closest('button[data-o]');if(!b)return;const k=b.dataset.o,c=b.dataset.c;
+  if(k==='edit'){e.stopPropagation();e.preventDefault();edDlg(c);return}
+  if(k==='rej'){const o=orders.find(x=>x.code===c);if(o&&stOf(o)==='released'){e.stopPropagation();e.preventDefault();revoke(c)}}},true);
+ /* conversão: prova social e confiança no visualizador do premium */
+ const _o7=open;open=function(id){_o7(id);try{conv()}catch(e){console.warn('[DarkWall] conv',e)}};
+ function conv(){const w=cur;if(!w)return;const b=$('dwdet');if(!b)return;const ch=b.querySelector('.dwch');if(!ch)return;
+  const n=((D.sold||{})[w.id])|0;
+  if(w.premium&&n>=MIN_SALES)ch.insertAdjacentHTML('beforeend','<span class="dwhot">🔥 '+n+' vendas</span>');
+  if(w.premium&&!unl(w))ch.insertAdjacentHTML('afterend','<div class="dwtr"><span>🔒 Pagamento seguro pelo Mercado Pago (Pix ou cartão)</span><span>⚡ Liberação automática após a aprovação</span><span>📱 Fica na sua conta: baixe em qualquer aparelho</span></div>')}
 })();
 </script>
 </body></html>
