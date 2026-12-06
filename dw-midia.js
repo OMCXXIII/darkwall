@@ -26,9 +26,31 @@ st.textContent='.dwbd{position:absolute;left:8px;top:44px;z-index:2;font-size:12
 +'.dwmedia{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px dashed var(--line);padding-top:8px;margin-top:4px;font-size:13px}.dwmedia label{display:flex;flex-direction:column;gap:2px}.dwmedia .ok{color:var(--dw-ok,#38c98a)}';
 document.head.appendChild(st);
 
-/* ───────── cartões do feed: selo 🎞️ / 🎵 ───────── */
+/* ───────── cartões do feed: selo + animação tocando ───────── */
+var MAXV=6;
+function cardAnimSrc(w){return w&&w.anim&&(!w.premium||unl(w))?w.anim:null}
 var _card=card;
-card=function(w){var h=_card(w);if(w&&(isAnim(w)||w.audio)){var b='<div class="dwbd" title="'+(isAnim(w)?'Animado':'')+(isAnim(w)&&w.audio?' · ':'')+(w.audio?'Com música':'')+'">'+(isAnim(w)?'🎞️':'')+(w.audio?'🎵':'')+'</div>',i=h.lastIndexOf('</div>');if(i>-1)h=h.slice(0,i)+b+h.slice(i)}return h};
+card=function(w){var h=_card(w);if(!w||!(isAnim(w)||w.audio))return h;
+ var ins='',src=cardAnimSrc(w);
+ if(src){var ps=esc(safeUrl(w.thumb||w.url||'')),ss=esc(safeUrl(src));
+  ins=w.animType==='gif'?'<img class="dwcv" alt="" draggable="false" decoding="async" data-src="'+ss+'">'
+   :'<video class="dwcv" muted loop playsinline preload="none" disablepictureinpicture'+(ps?' poster="'+ps+'"':'')+' data-src="'+ss+'"></video>'}
+ var b='<div class="dwbd" title="'+(isAnim(w)?'Animado':'')+(isAnim(w)&&w.audio?' · ':'')+(w.audio?'Com música':'')+'">'+(isAnim(w)?'🎞️':'')+(w.audio?'🎵':'')+'</div>';
+ var k=h.indexOf('<button class="hf');if(k<0){k=h.lastIndexOf('</div>')}
+ return k>-1?h.slice(0,k)+ins+h.slice(k,h.lastIndexOf('</div>'))+b+h.slice(h.lastIndexOf('</div>')):h+ins+b};
+/* só toca o que está na tela, no máximo MAXV ao mesmo tempo; o resto volta para a imagem parada */
+var VOBS=null,PLAY=[];
+function vStop(n){var i=PLAY.indexOf(n);if(i>-1)PLAY.splice(i,1);try{if(n.pause)n.pause()}catch(e){}if(n.getAttribute('src')){n.removeAttribute('src');if(n.load)try{n.load()}catch(e){}}}
+function vStart(n){if(calm()||!n.dataset.src)return;
+ if(n.getAttribute('src')!==n.dataset.src)n.src=n.dataset.src;
+ if(n.play){var p=n.play();if(p&&p.catch)p.catch(function(){})}
+ if(PLAY.indexOf(n)<0)PLAY.push(n);while(PLAY.length>MAXV)vStop(PLAY[0])}
+function onVis(es){es.forEach(function(e){if(e.isIntersecting)vStart(e.target);else vStop(e.target)})}
+function scanFeed(){if(!VOBS)return;[].forEach.call(document.querySelectorAll('.w .dwcv:not([data-o])'),function(n){n.setAttribute('data-o','1');VOBS.observe(n)})}
+(function(){if(typeof IntersectionObserver==='undefined')return;
+ VOBS=new IntersectionObserver(onVis,{rootMargin:'120px 0px',threshold:.2});
+ var t=null;if(window.MutationObserver)new MutationObserver(function(){clearTimeout(t);t=setTimeout(scanFeed,60)}).observe(document.body,{childList:true,subtree:true});
+ scanFeed()})();
 
 /* ───────── viewer: animação + música ───────── */
 var AU=new Audio();AU.loop=true;AU.preload='auto';AU.volume=.7;
@@ -97,6 +119,24 @@ download=async function(w){
  }catch(x){console.error('download anim',x);if(!(x&&x.code==='declined'))alert('Não foi possível baixar.'+(x&&x.message?'\n'+x.message:''))}
  finally{if(btn){btn.disabled=false;btn.textContent=old}}};
 
+
+/* capa automática: primeiro quadro do vídeo vira a imagem parada (miniatura, prévia e original) */
+var FR=new WeakMap();
+function isVid(f){return !!f&&(/^video\//.test(f.type||'')||/\.(mp4|webm)$/i.test(f.name||''))}
+function isAnimFile(f){return isVid(f)||(!!f&&(/^image\/gif$/.test(f.type||'')||/\.gif$/i.test(f.name||'')))}
+function frameOf(file){if(FR.has(file))return FR.get(file);
+ var p=new Promise(function(res,rej){var u=URL.createObjectURL(file),v=document.createElement('video'),done=false;
+  function fin(err,b){if(done)return;done=true;try{URL.revokeObjectURL(u)}catch(e){}err?rej(err):res(b)}
+  v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';
+  v.onerror=function(){fin({message:'Não foi possível ler o vídeo. Use MP4 (H.264) ou WebM.'})};
+  v.onloadeddata=function(){try{v.currentTime=Math.min(.3,(v.duration||1)/2)}catch(e){fin(e)}};
+  v.onseeked=function(){var c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;if(!c.width){fin({message:'Vídeo sem imagem.'});return}
+   try{c.getContext('2d').drawImage(v,0,0)}catch(e){fin(e);return}c.toBlob(function(b){b?fin(null,b):fin({message:'Falha ao gerar a capa do vídeo.'})},'image/jpeg',.92)};
+  v.src=u;setTimeout(function(){fin({message:'Tempo esgotado ao ler o vídeo.'})},20000)});
+ FR.set(file,p);return p}
+var _shrink=shrink;
+shrink=async function(file,max,q,wm,lg){if(isVid(file))file=await frameOf(file);return _shrink(file,max,q,wm,lg)};
+
 /* ───────── admin: bloco "Mídia" na edição do item ───────── */
 var _mg=mgRefresh;
 mgRefresh=function(){_mg();try{adminBlock()}catch(e){console.warn('[DarkWall] mídia admin',e)}};
@@ -143,14 +183,19 @@ document.addEventListener('click',function(e){
 /* ───────── admin: animação/música também no formulário "Adicionar wallpaper" ───────── */
 function addForm(){
  var af=$('af');if(!af||document.getElementById('dwadd'))return;var pn=af.closest('.panel'),btn=$('ab');if(!pn||!btn)return;
+ af.setAttribute('accept','image/*,video/mp4,video/webm,.mp4,.webm,.gif');
  btn.insertAdjacentHTML('beforebegin','<div id="dwadd" class="dwmedia" style="margin:8px 0"><b>🎞️ Animação e música (opcional)</b>'
   +'<label>Animação (MP4, WebM ou GIF · até '+mb(MAX_ANIM)+')<input type="file" id="dwaa" accept="video/mp4,video/webm,image/gif,.mp4,.webm,.gif"></label>'
   +'<label>🎵 Música (MP3 ou M4A · até '+mb(MAX_AUD)+')<input type="file" id="dwau" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,.mp3,.m4a,.aac,.ogg"></label>'
-  +'<small class="sub" style="flex:1 1 100%">Vale quando você envia <b>uma imagem por vez</b>: a imagem é a capa e a animação/música ficam ligadas a ela. Para animar itens que já existem, use o botão editar do item. (módulo mídia v1)</small></div>')}
+  +'<small class="sub" style="flex:1 1 100%"><b>Pode enviar o MP4, WebM ou GIF direto no campo de arquivos acima</b>: a capa é gerada sozinha do primeiro quadro, e vale para vários arquivos de uma vez. Estes dois campos servem para juntar uma animação ou música a UMA imagem comum, ou colocar música no item. Para animar itens que já existem, use o botão editar do item. (módulo mídia v2)</small></div>')}
 document.addEventListener('click',function(e){
  var t=e.target&&e.target.closest?e.target.closest('#ab'):null;if(!t)return;
  var a=$('dwaa'),u=$('dwau'),f=$('af');if(!a||!u||!f)return;
- if((a.files[0]||u.files[0])&&f.files.length!==1){e.stopPropagation();e.preventDefault();say('Para enviar animação ou música, escolha UMA imagem por vez (a capa).')}
+ var fs=[].slice.call(f.files),bad=null;
+ if((a.files[0]||u.files[0])&&fs.length!==1)bad='Para juntar uma animação ou música separada, escolha UMA imagem por vez. (Arquivos MP4/GIF no campo principal podem ir vários de uma vez.)';
+ else if(a.files[0]&&isAnimFile(fs[0]))bad='O arquivo principal já é uma animação. Deixe o campo "Animação" vazio.';
+ else fs.forEach(function(x){if(isAnimFile(x)&&x.size>MAX_ANIM)bad='"'+x.name+'" tem '+mb(x.size)+'. O limite é '+mb(MAX_ANIM)+'. Reduza a duração ou a resolução (1080×1920, até 15 s).'});
+ if(bad){e.stopPropagation();e.preventDefault();say(bad)}
 },true);
 
 /* ───────── limpeza: arquivos que deixaram de ser usados saem do armazenamento ───────── */
@@ -162,9 +207,11 @@ var _rm=renderMain;
 renderMain=function(){_rm();try{SNAP=refs();KNOWN={};items.forEach(function(x){KNOWN[x.id]=1})}catch(e){}};
 var _commit=commit;
 commit=async function(){
- try{var fa=$('dwaa')&&$('dwaa').files[0],fu=$('dwau')&&$('dwau').files[0];
-  if((fa||fu)&&KNOWN){var fresh=items.filter(function(x){return !KNOWN[x.id]});
-   if(fresh.length===1){await putMedia(fresh[0],fa,fu)}}}
+ try{var af=$('af'),fs=af?[].slice.call(af.files):[],fa1=$('dwaa')&&$('dwaa').files[0],fu1=$('dwau')&&$('dwau').files[0];
+  if(KNOWN&&fs.length){var fresh=items.filter(function(x){return !KNOWN[x.id]});
+   if(fresh.length&&fresh.length===fs.length){
+    for(var i=0;i<fresh.length;i++){var f=fs[i],an=isAnimFile(f)?f:(fs.length===1?fa1:null),au=fs.length===1?fu1:null;
+     if(an||au){say('Enviando mídia '+(i+1)+'/'+fresh.length+'…');await putMedia(fresh[i],an,au)}}}}}
  catch(e){throw e}
  await _commit();
  try{var now=refs();if(SNAP){var gone=SNAP.filter(function(x){return now.indexOf(x)<0}),g={};
