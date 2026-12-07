@@ -1,6 +1,7 @@
 // Gera as tags de compartilhamento (Open Graph) do DarkWall.
 //  1) injeta og:image/og:title/og:description/twitter no index.html (home)
-//  2) cria i/<id>.html para cada wallpaper, com a imagem dele nas tags, e redireciona para o site
+//  2) cria i/<id>.html para cada wallpaper, com a imagem dele nas tags, e redireciona para o site só por JavaScript
+//     (sem <meta refresh>: alguns robôs de prévia seguem o refresh e acabam lendo as tags da home, que mostra a imagem mais recente)
 //  3) faz o botão Compartilhar do site apontar para essas páginas
 //  4) injeta no admin a área editável de redes sociais (Desempenho > Tráfego do site)
 // Roda pelo GitHub Actions (.github/workflows/share-pages.yml). Idempotente: pode rodar quantas vezes quiser.
@@ -82,7 +83,6 @@ for (const w of items) {
 ${img ? `<meta property="og:image" content="${esc(img)}">\n<meta property="og:image:alt" content="${esc(w.title || 'Wallpaper')}">\n<meta name="twitter:image" content="${esc(img)}">\n` : ''}<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
-<meta http-equiv="refresh" content="0;url=${esc(target)}">
 <script>location.replace(${JSON.stringify(target)})</script>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#08090D;color:#F5F5F7;font:16px system-ui,sans-serif}a{color:#00D8FF}</style>
 </head><body><p>Abrindo no DarkWall… <a href="${esc(target)}">Toque aqui se não abrir</a></p></body></html>
