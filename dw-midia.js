@@ -19,7 +19,7 @@ function isAnim(w){return !!(w&&(w.anim||w.animPriv))}
 function mb(n){return(n/1048576).toFixed(1).replace('.',',')+' MB'}
 
 var st=document.createElement('style');st.id='dwmd-css';
-st.textContent='.dwbd{position:absolute;left:8px;top:44px;z-index:2;font-size:12px;line-height:1;background:rgba(8,9,13,.62);color:#fff;border-radius:99px;padding:4px 7px;backdrop-filter:blur(6px);pointer-events:none}'
+st.textContent='.w .dwpl{position:absolute;right:8px;bottom:46px;z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(8,9,13,.62);color:#fff;font-size:15px;line-height:1;padding:0;cursor:pointer;backdrop-filter:blur(6px)}.w .dwpl[hidden]{display:none}#big .dwpv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(8,9,13,.55);color:#fff;font-size:28px;line-height:1;padding:0;cursor:pointer}.dwbd{position:absolute;left:8px;top:44px;z-index:2;font-size:12px;line-height:1;background:rgba(8,9,13,.62);color:#fff;border-radius:99px;padding:4px 7px;backdrop-filter:blur(6px);pointer-events:none}'
 +'#big.dwhas{overflow:hidden}#big .dwav{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none;background:transparent}'
 +'#big .dwlab{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;font-size:12px;font-weight:700;background:rgba(8,9,13,.68);color:#fff;border-radius:99px;padding:5px 11px;white-space:nowrap;pointer-events:none}'
 +'#big #dwsnd{position:absolute;top:10px;right:10px;z-index:4;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(8,9,13,.62);color:#fff;font-size:18px;cursor:pointer;padding:0;backdrop-filter:blur(6px)}'
@@ -34,19 +34,33 @@ card=function(w){var h=_card(w);if(!w||!(isAnim(w)||w.audio))return h;
  var ins='',src=cardAnimSrc(w);
  if(src){var ps=esc(safeUrl(w.thumb||w.url||'')),ss=esc(safeUrl(src));
   ins=w.animType==='gif'?'<img class="dwcv" alt="" draggable="false" decoding="async" data-src="'+ss+'">'
-   :'<video class="dwcv" muted loop playsinline preload="none" disablepictureinpicture'+(ps?' poster="'+ps+'"':'')+' data-src="'+ss+'"></video>'}
+   :'<video class="dwcv" muted loop playsinline preload="none" disablepictureinpicture'+(ps?' poster="'+ps+'"':'')+' data-src="'+ss+'"></video>';
+  ins+='<button class="dwpl" type="button" hidden aria-label="Reproduzir animação">▶</button>'}
  var b='<div class="dwbd" title="'+(isAnim(w)?'Animado':'')+(isAnim(w)&&w.audio?' · ':'')+(w.audio?'Com música':'')+'">'+(isAnim(w)?'🎞️':'')+(w.audio?'🎵':'')+'</div>';
  var k=h.indexOf('<button class="hf');if(k<0){k=h.lastIndexOf('</div>')}
  return k>-1?h.slice(0,k)+ins+h.slice(k,h.lastIndexOf('</div>'))+b+h.slice(h.lastIndexOf('</div>')):h+ins+b};
-/* só toca o que está na tela, no máximo MAXV ao mesmo tempo; o resto volta para a imagem parada */
+/* só toca o que está na tela, no máximo MAXV ao mesmo tempo; o resto volta para a imagem parada.
+   Se o aparelho barrar o autoplay (economia de bateria/dados, "reduzir movimento"), aparece o botão ▶ no card. */
 var VOBS=null,PLAY=[];
-function vStop(n){var i=PLAY.indexOf(n);if(i>-1)PLAY.splice(i,1);try{if(n.pause)n.pause()}catch(e){}if(n.getAttribute('src')){n.removeAttribute('src');if(n.load)try{n.load()}catch(e){}}}
-function vStart(n){if(calm()||!n.dataset.src)return;
+function btnOf(n){return n.parentNode&&n.parentNode.querySelector('.dwpl')}
+function showBtn(n,on,playing){var b=btnOf(n);if(!b)return;b.hidden=!on;b.textContent=playing?'⏸':'▶';b.setAttribute('aria-label',playing?'Pausar animação':'Reproduzir animação')}
+function vStop(n){var i=PLAY.indexOf(n);if(i>-1)PLAY.splice(i,1);try{if(n.pause)n.pause()}catch(e){}
+ if(n.getAttribute('src')){n.removeAttribute('src');if(n.load)try{n.load()}catch(e){}}
+ n.removeAttribute('data-man');if(n.dataset.bad!=='1')showBtn(n,calm()||!!n.dataset.blk,false)}
+function vStart(n,manual){if(!n.dataset.src||n.dataset.bad==='1')return;
+ if(calm()&&!manual){showBtn(n,true,false);return}
  if(n.getAttribute('src')!==n.dataset.src)n.src=n.dataset.src;
- if(n.play){var p=n.play();if(p&&p.catch)p.catch(function(){})}
- if(PLAY.indexOf(n)<0)PLAY.push(n);while(PLAY.length>MAXV)vStop(PLAY[0])}
+ if(PLAY.indexOf(n)<0)PLAY.push(n);
+ if(n.play){var p=n.play();if(p&&p.then)p.then(function(){n.removeAttribute('data-blk');showBtn(n,!!manual,true)}).catch(function(){n.dataset.blk='1';showBtn(n,true,false)});else showBtn(n,!!manual,true)}
+ else showBtn(n,!!manual,true);   /* GIF: o próprio <img> anima */
+ while(PLAY.length>MAXV)vStop(PLAY[0])}
 function onVis(es){es.forEach(function(e){if(e.isIntersecting)vStart(e.target);else vStop(e.target)})}
 function scanFeed(){if(!VOBS)return;[].forEach.call(document.querySelectorAll('.w .dwcv:not([data-o])'),function(n){n.setAttribute('data-o','1');VOBS.observe(n)})}
+document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('.w .dwpl'):null;if(!b)return;
+ e.stopPropagation();e.preventDefault();var n=b.parentNode.querySelector('.dwcv');if(!n)return;
+ if(n.getAttribute('src')&&(n.dataset.man==='1')){vStop(n);showBtn(n,true,false)}
+ else{n.dataset.man='1';n.removeAttribute('data-blk');vStart(n,true)}},true);
+document.addEventListener('error',function(e){var n=e.target;if(n&&n.classList&&n.classList.contains('dwcv')&&n.getAttribute('src')){n.dataset.bad='1';showBtn(n,false,false);console.warn('[DarkWall] animação não pôde ser reproduzida neste aparelho (formato?):',n.dataset.src)}},true);
 (function(){if(typeof IntersectionObserver==='undefined')return;
  VOBS=new IntersectionObserver(onVis,{rootMargin:'120px 0px',threshold:.2});
  var t=null;if(window.MutationObserver)new MutationObserver(function(){clearTimeout(t);t=setTimeout(scanFeed,60)}).observe(document.body,{childList:true,subtree:true});
@@ -65,7 +79,7 @@ async function animUrl(w){
  var r=await fn('order-access',{action:'download',wid:w.id,which:'anim'});
  if(!r||!r.url)throw {message:'Link da animação indisponível.'};
  urlCache[w.id]={u:r.url,t:Date.now()};return r.url}
-function clearMedia(){var b=$('big');if(b){[].forEach.call(b.querySelectorAll('.dwav,.dwlab,#dwsnd'),function(n){if(n.pause)try{n.pause()}catch(e){}n.remove()});b.classList.remove('dwhas')}}
+function clearMedia(){var b=$('big');if(b){[].forEach.call(b.querySelectorAll('.dwav,.dwlab,#dwsnd,#dwplv'),function(n){if(n.pause)try{n.pause()}catch(e){}n.remove()});b.classList.remove('dwhas')}}
 function stopAll(){clearMedia();try{AU.pause()}catch(e){}}
 function paintSnd(){var b=$('dwsnd');if(!b)return;var on=!AU.paused;b.textContent=on?'🔊':'🔇';b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Desligar a música':'Ligar a música');b.title=on?'Desligar a música':'Ligar a música'}
 function media(w){
@@ -86,13 +100,15 @@ function media(w){
  if(!anim)return;
  var me=w;animUrl(w).then(function(u){
   if(!u||cur!==me||!$('big'))return;
-  var poster=me.url||me.thumb||'',el;
-  if(me.animType==='gif'){if(calm())return;el=document.createElement('img');el.alt='';el.decoding='async'}
-  else{el=document.createElement('video');el.muted=true;el.defaultMuted=true;el.loop=true;el.autoplay=!calm();el.playsInline=true;el.setAttribute('playsinline','');el.setAttribute('muted','');el.preload='auto';el.disablePictureInPicture=true;el.setAttribute('controlslist','nodownload noremoteplayback');if(poster)el.poster=poster;
-   el.addEventListener('contextmenu',function(e){e.preventDefault()})}
-  el.className='dwav';el.src=u;
-  big.classList.add('dwhas');big.insertBefore(el,big.firstChild);
-  if(el.play&&!calm()){var p=el.play();if(p&&p.catch)p.catch(function(){})}
+  var poster=me.url||me.thumb||'',el,btn=null,gif=me.animType==='gif';
+  if(gif){el=document.createElement('img');el.alt='';el.decoding='async'}
+  else{el=document.createElement('video');el.muted=true;el.defaultMuted=true;el.loop=true;el.playsInline=true;el.setAttribute('playsinline','');el.setAttribute('muted','');el.preload='auto';el.disablePictureInPicture=true;el.setAttribute('controlslist','nodownload noremoteplayback');if(poster)el.poster=poster;
+   el.addEventListener('contextmenu',function(e){e.preventDefault()});el.src=u}
+  el.className='dwav';big.classList.add('dwhas');big.insertBefore(el,big.firstChild);
+  function mkBtn(){if(btn||!$('big'))return;btn=document.createElement('button');btn.type='button';btn.id='dwplv';btn.className='dwpv';btn.textContent='▶';btn.setAttribute('aria-label','Reproduzir animação');
+   btn.onclick=function(ev){ev.stopPropagation();btn.remove();btn=null;go()};big.appendChild(btn)}
+  function go(){if(gif){el.src=u;return}var p=el.play();if(p&&p.catch)p.catch(mkBtn)}
+  if(calm())mkBtn();else go();
  }).catch(function(e){console.warn('[DarkWall] animação',e&&e.message||e)})}
 var _open=open;
 open=function(id){_open(id);try{media(cur)}catch(e){console.warn('[DarkWall] mídia',e)}};
@@ -187,7 +203,7 @@ function addForm(){
  btn.insertAdjacentHTML('beforebegin','<div id="dwadd" class="dwmedia" style="margin:8px 0"><b>🎞️ Animação e música (opcional)</b>'
   +'<label>Animação (MP4, WebM ou GIF · até '+mb(MAX_ANIM)+')<input type="file" id="dwaa" accept="video/mp4,video/webm,image/gif,.mp4,.webm,.gif"></label>'
   +'<label>🎵 Música (MP3 ou M4A · até '+mb(MAX_AUD)+')<input type="file" id="dwau" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,.mp3,.m4a,.aac,.ogg"></label>'
-  +'<small class="sub" style="flex:1 1 100%"><b>Pode enviar o MP4, WebM ou GIF direto no campo de arquivos acima</b>: a capa é gerada sozinha do primeiro quadro, e vale para vários arquivos de uma vez. Estes dois campos servem para juntar uma animação ou música a UMA imagem comum, ou colocar música no item. Para animar itens que já existem, use o botão editar do item. (módulo mídia v2)</small></div>')}
+  +'<small class="sub" style="flex:1 1 100%"><b>Pode enviar o MP4, WebM ou GIF direto no campo de arquivos acima</b>: a capa é gerada sozinha do primeiro quadro, e vale para vários arquivos de uma vez. Estes dois campos servem para juntar uma animação ou música a UMA imagem comum, ou colocar música no item. Para animar itens que já existem, use o botão editar do item. (módulo mídia v3)</small></div>')}
 document.addEventListener('click',function(e){
  var t=e.target&&e.target.closest?e.target.closest('#ab'):null;if(!t)return;
  var a=$('dwaa'),u=$('dwau'),f=$('af');if(!a||!u||!f)return;
