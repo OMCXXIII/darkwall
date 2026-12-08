@@ -59,15 +59,17 @@ function pintaOff(){var on=!!(cur&&cur.premium&&!unl(cur)&&pct()),ja=on&&tem(sha
  if(md2.style.display!==d)md2.style.display=d;
  if(ja)txt(md,'Comprar '+brl(comOff(cur))+' ('+pct()+'% OFF)');
  else if(on)txt(md2,'Compartilhe e ganhe '+pct()+'% OFF')}
-/* campo no admin */
-var _render=render;
-render=function(){var r=_render.apply(this,arguments);var v=$('view');
- if(tab==='adm'&&isAdmin&&v&&!$('dwoff')){var d=document.createElement('div');d.className='panel';
-  d.innerHTML='<b>Desconto ao compartilhar</b><p class="sub">Vale para arte paga avulsa. 0 desliga.</p><input id="dwoff" type="number" min="0" max="90" step="1" style="width:90px" value="'+pct()+'"> % <button class="btn gold" id="dwofs">Salvar</button> <span class="sub" id="dwofm" role="status"></span>';
-  v.appendChild(d);
-  $('dwofs').onclick=async function(){var n=Number($('dwoff').value),m=$('dwofm');if(!Number.isInteger(n)||n<0||n>90){m.textContent='Use um número de 0 a 90.';return}
-   try{await loadFresh();D.set.shareOff=n;await commit();m.textContent='✓ Salvo';$('dwoff').value=n}catch(e){m.textContent='Erro: '+(e.message||e)}}}
+/* campo no admin: o painel é redesenhado por admin(v), então o gancho é nele */
+var _adm=admin;
+admin=function(v){var r=_adm.apply(this,arguments);
+ if(user&&isAdmin&&v&&!v.querySelector('#dwoff')){var d=document.createElement('div');d.className='panel';
+  d.innerHTML='<b>🏷 Desconto ao compartilhar</b><p class="sub">Vale para arte paga avulsa. 0 desliga.</p><input id="dwoff" type="number" min="0" max="90" step="1" style="width:90px" value="'+pct()+'"> % <button class="btn gold" id="dwofs">Salvar desconto</button> <span class="sub" id="dwofm" role="status"></span>';
+  v.insertBefore(d,v.firstChild);
+  d.querySelector('#dwofs').onclick=async function(){var i=d.querySelector('#dwoff'),m=d.querySelector('#dwofm'),n=Number(i.value);
+   if(i.value===''||!Number.isInteger(n)||n<0||n>90){m.textContent='Use um número de 0 a 90.';return}
+   m.textContent='Salvando…';try{await loadFresh();D.set.shareOff=n;await commit();m.textContent='✓ Salvo'}catch(e){m.textContent='Erro: '+(e.message||e)}}}
  return r};
+if(tab==='adm')render();
 new MutationObserver(pinta).observe($('modal'),{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
 render();
 })();
