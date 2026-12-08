@@ -18,10 +18,19 @@ nav=function(){var r=_nav.apply(this,arguments);
 
 /* compartilhar libera o download grátis */
 var travado=function(){return cur&&!cur.premium&&!isAdmin&&!tem(shared,cur.id)};
-var _bump=bump;
-bump=function(w,k,n){if(k==='shares'&&w&&!tem(shared,w.id)){shared=shared.concat(w.id);ls.set('dw_shared',shared);setTimeout(pinta,0)}return _bump(w,k,n)};
 var md=$('md'),mf=$('mf'),_dl=md.onclick;
-md.onclick=function(e){if(!travado())return _dl.call(this,e);if($('shp').style.display!=='flex')$('msh').click()};
+function libera(w){if(!tem(shared,w.id)){shared=shared.concat(w.id);ls.set('dw_shared',shared)}bump(w,'shares');pinta()}
+/* só as redes do DarkWall liberam o download */
+function redes(){var w=cur,p=$('shp'),u=shareUrl(w),e=encodeURIComponent;p.onclick=null;p.innerHTML='';
+ [['Facebook','https://www.facebook.com/sharer/sharer.php?u='+e(u)],
+  ['Pinterest','https://www.pinterest.com/pin/create/button/?url='+e(u)+'&description='+e(w.title)+(w.url?'&media='+e(new URL(w.url,location.href).href):'')],
+  ['Instagram','https://www.instagram.com/',1],['TikTok','https://www.tiktok.com/',1]].forEach(function(r){
+  var a=document.createElement('a');a.className='btn';a.target='_blank';a.rel='noopener';a.style.textDecoration='none';a.href=r[1];
+  a.textContent=r[2]?r[0]+' (copia o link)':r[0];
+  a.onclick=function(){if(r[2]){try{navigator.clipboard.writeText(u).catch(function(){prompt('Copie o link:',u)})}catch(x){prompt('Copie o link:',u)}}libera(w)};
+  p.appendChild(a)});
+ p.style.display='flex'}
+md.onclick=function(ev){if(!travado())return _dl.call(this,ev);redes()};
 
 var ml=document.createElement('button');ml.className='btn';mf.insertAdjacentElement('afterend',ml);
 ml.onclick=function(){var id=cur.id;favs=tem(favs,id)?favs.filter(function(i){return i!==id}):favs.concat(id);ls.set('dw_favs',favs);render();pinta()};
