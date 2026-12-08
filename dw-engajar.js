@@ -55,8 +55,10 @@ var _buy=buyOpen;
 buyOpen=function(w){return _buy(w&&vale(w.id)?Object.assign({},w,{price:comOff(w)}):w)};
 var _fn=fn;
 fn=function(name,body,jwt){if(name==='create-payment'&&body&&vale(body.wid))body=Object.assign({},body,{shared:true});return _fn(name,body,jwt)};
-function pintaOff(){var on=!!(cur&&cur.premium&&!unl(cur)&&pct()),d=on?'':'none';if(md2.style.display!==d)md2.style.display=d;
- if(on)txt(md2,tem(shared,cur.id)?'✓ Comprar por '+brl(comOff(cur))+' ('+pct()+'% OFF)':'Compartilhe e ganhe '+pct()+'% OFF')}
+function pintaOff(){var on=!!(cur&&cur.premium&&!unl(cur)&&pct()),ja=on&&tem(shared,cur.id),d=on&&!ja?'':'none';
+ if(md2.style.display!==d)md2.style.display=d;
+ if(ja)txt(md,'Comprar '+brl(comOff(cur))+' ('+pct()+'% OFF)');
+ else if(on)txt(md2,'Compartilhe e ganhe '+pct()+'% OFF')}
 /* campo no admin */
 var _render=render;
 render=function(){var r=_render.apply(this,arguments);var v=$('view');
