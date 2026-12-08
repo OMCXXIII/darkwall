@@ -28,12 +28,12 @@ document.head.appendChild(st);
 
 /* ───────── cartões do feed: selo + animação tocando ───────── */
 var MAXV=6;
-function cardAnimSrc(w){return w&&w.anim&&(!w.premium||unl(w))?w.anim:null}
+function cardAnimSrc(w){if(!w)return null;if(w.anim&&(!w.premium||unl(w)))return w.anim;return w.animPrev||null}
 var _card=card;
 card=function(w){var h=_card(w);if(!w||!(isAnim(w)||w.audio))return h;
  var ins='',src=cardAnimSrc(w);
  if(src){var ps=esc(safeUrl(w.thumb||w.url||'')),ss=esc(safeUrl(src));
-  ins=w.animType==='gif'?'<img class="dwcv" alt="" draggable="false" decoding="async" data-src="'+ss+'">'
+  ins=w.animType==='gif'&&src!==w.animPrev?'<img class="dwcv" alt="" draggable="false" decoding="async" data-src="'+ss+'">'
    :'<video class="dwcv" muted loop playsinline preload="none" disablepictureinpicture'+(ps?' poster="'+ps+'"':'')+' data-src="'+ss+'"></video>';
   ins+='<button class="dwpl" type="button" hidden aria-label="Reproduzir animação">▶</button>'}
  var b='<div class="dwbd" title="'+(isAnim(w)?'Animado':'')+(isAnim(w)&&w.audio?' · ':'')+(w.audio?'Com música':'')+'">'+(isAnim(w)?'🎞️':'')+(w.audio?'🎵':'')+'</div>';
@@ -99,6 +99,7 @@ function media(w){
  /* animação */
  if(!anim)return;
  var me=w;animUrl(w).then(function(u){
+  u=u||me.animPrev;
   if(!u||cur!==me||!$('big'))return;
   var poster=me.url||me.thumb||'',el,btn=null,gif=me.animType==='gif';
   if(gif){el=document.createElement('img');el.alt='';el.decoding='async'}
@@ -153,6 +154,22 @@ function frameOf(file){if(FR.has(file))return FR.get(file);
 var _shrink=shrink;
 shrink=async function(file,max,q,wm,lg){if(isVid(file))file=await frameOf(file);return _shrink(file,max,q,wm,lg)};
 
+/* prévia pública do item pago: 360 px, até 6 s, com marca-d'água. O original continua privado. */
+function makePreview(file){return new Promise(function(res,rej){
+ var M=window.MediaRecorder,type=M&&['video/mp4','video/webm;codecs=vp8','video/webm'].filter(function(t){return M.isTypeSupported(t)})[0];
+ if(!type)return rej({message:'Este navegador não grava vídeo.'});
+ var u=URL.createObjectURL(file),v=document.createElement('video'),c=document.createElement('canvas'),rec,raf,tm,parts=[];
+ function end(err,b){clearTimeout(tm);cancelAnimationFrame(raf);v.pause();URL.revokeObjectURL(u);err?rej(err):res(b)}
+ v.muted=true;v.playsInline=true;v.loop=true;v.onerror=function(){end({message:'Vídeo ilegível.'})};
+ v.onloadeddata=function(){
+  c.width=360;c.height=2*Math.round(180*v.videoHeight/v.videoWidth);var x=c.getContext('2d');
+  function draw(){x.drawImage(v,0,0,c.width,c.height);x.save();x.translate(c.width/2,c.height/2);x.rotate(-.6);x.font='800 48px system-ui';x.textAlign='center';x.fillStyle='rgba(255,255,255,.4)';x.fillText('DARKWALL',0,0);x.restore();raf=requestAnimationFrame(draw)}
+  v.play().then(function(){draw();rec=new M(c.captureStream(24),{mimeType:type,videoBitsPerSecond:600000});
+   rec.ondataavailable=function(e){if(e.data.size)parts.push(e.data)};
+   rec.onstop=function(){var t=type.split(';')[0],b=new Blob(parts,{type:t});b.size?end(null,b):end({message:'Prévia vazia.'})};
+   rec.start();clearTimeout(tm);tm=setTimeout(function(){rec.stop()},Math.min(6,v.duration||6)*1000)}).catch(end)};
+ tm=setTimeout(function(){end({message:'Tempo esgotado.'})},20000);v.src=u})}
+
 /* ───────── admin: bloco "Mídia" na edição do item ───────── */
 var _mg=mgRefresh;
 mgRefresh=function(){_mg();try{adminBlock()}catch(e){console.warn('[DarkWall] mídia admin',e)}};
@@ -176,7 +193,12 @@ async function putMedia(w,fa,fu){
   var pa='anim/'+w.id+'_'+ts+'.'+ea,bk=w.premium?PRIV:BUCKET;
   say('Enviando animação…');fail(await sb.storage.from(bk).upload(pa,fa,{upsert:true,contentType:MIME[ea],cacheControl:'31536000'}));
   if(w.premium){w.animPriv=pa;delete w.anim}else{w.anim=sb.storage.from(BUCKET).getPublicUrl(pa).data.publicUrl;delete w.animPriv}
-  w.animType=ea}
+  w.animType=ea;delete w.animPrev;
+  if(w.premium&&ea!=='gif'){try{say('Gerando prévia para o feed… deixe esta tela aberta.');
+    var pv=await makePreview(fa),pp='prev/'+w.id+'_'+ts+(pv.type==='video/mp4'?'.mp4':'.webm');
+    fail(await sb.storage.from(BUCKET).upload(pp,pv,{contentType:pv.type,cacheControl:'31536000'}));
+    w.animPrev=sb.storage.from(BUCKET).getPublicUrl(pp).data.publicUrl}
+   catch(x){alert('Animação salva, mas a prévia do feed falhou: '+(x&&x.message||x))}}}
  if(fu){var eu=ext(fu);if(AUD_EXT.indexOf(eu)<0)throw {message:'Música: use MP3, M4A, AAC ou OGG.'};
   if(fu.size>MAX_AUD)throw {message:'Música com '+mb(fu.size)+'. O limite é '+mb(MAX_AUD)+'. Use um trecho de 30 a 60 segundos em loop.'};
   var pu='audio/'+w.id+'_'+ts+'.'+eu;say('Enviando música…');
@@ -185,7 +207,7 @@ async function putMedia(w,fa,fu){
 document.addEventListener('click',function(e){
  var b=e.target&&e.target.closest?e.target.closest('[data-dwm]'):null;if(!b)return;
  var box=b.closest('.dwmedia'),w=box&&items.find(function(x){return x.id===box.dataset.id}),k=b.dataset.dwm;if(!w)return;
- if(k==='rma')return run(async function(){need();delete w.anim;delete w.animPriv;delete w.animType;say('Salvando catálogo…');await commit()},'Animação removida ✓');
+ if(k==='rma')return run(async function(){need();delete w.anim;delete w.animPriv;delete w.animType;delete w.animPrev;say('Salvando catálogo…');await commit()},'Animação removida ✓');
  if(k==='rmu')return run(async function(){need();delete w.audio;say('Salvando catálogo…');await commit()},'Música removida ✓');
  if(k!=='up')return;
  run(async function(){
@@ -203,7 +225,7 @@ function addForm(){
  btn.insertAdjacentHTML('beforebegin','<div id="dwadd" class="dwmedia" style="margin:8px 0"><b>🎞️ Animação e música (opcional)</b>'
   +'<label>Animação (MP4, WebM ou GIF · até '+mb(MAX_ANIM)+')<input type="file" id="dwaa" accept="video/mp4,video/webm,image/gif,.mp4,.webm,.gif"></label>'
   +'<label>🎵 Música (MP3 ou M4A · até '+mb(MAX_AUD)+')<input type="file" id="dwau" accept="audio/mpeg,audio/mp4,audio/aac,audio/ogg,.mp3,.m4a,.aac,.ogg"></label>'
-  +'<small class="sub" style="flex:1 1 100%"><b>Pode enviar o MP4, WebM ou GIF direto no campo de arquivos acima</b>: a capa é gerada sozinha do primeiro quadro, e vale para vários arquivos de uma vez. Estes dois campos servem para juntar uma animação ou música a UMA imagem comum, ou colocar música no item. Para animar itens que já existem, use o botão editar do item. (módulo mídia v3)</small></div>')}
+  +'<small class="sub" style="flex:1 1 100%"><b>Pode enviar o MP4, WebM ou GIF direto no campo de arquivos acima</b>: a capa é gerada sozinha do primeiro quadro, e vale para vários arquivos de uma vez. Estes dois campos servem para juntar uma animação ou música a UMA imagem comum, ou colocar música no item. Para animar itens que já existem, use o botão editar do item. (módulo mídia v4)</small></div>')}
 document.addEventListener('click',function(e){
  var t=e.target&&e.target.closest?e.target.closest('#ab'):null;if(!t)return;
  var a=$('dwaa'),u=$('dwau'),f=$('af');if(!a||!u||!f)return;
@@ -217,6 +239,7 @@ document.addEventListener('click',function(e){
 /* ───────── limpeza: arquivos que deixaram de ser usados saem do armazenamento ───────── */
 function refs(){var r=[];items.forEach(function(w){
  var a=w.anim&&String(w.anim).split('/'+BUCKET+'/')[1],u=w.audio&&String(w.audio).split('/'+BUCKET+'/')[1];
+ var p=w.animPrev&&String(w.animPrev).split('/'+BUCKET+'/')[1];if(p)r.push(BUCKET+'|'+p);
  if(a)r.push(BUCKET+'|'+a.split('?')[0]);if(u)r.push(BUCKET+'|'+u.split('?')[0]);if(w.animPriv)r.push(PRIV+'|'+w.animPriv)});return r}
 var SNAP=null,KNOWN=null;
 var _rm=renderMain;
