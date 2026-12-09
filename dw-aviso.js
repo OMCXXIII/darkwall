@@ -1,15 +1,34 @@
-/* DarkWall · aviso e download do app Android (só no site; não aparece dentro do app) */
+/* DarkWall · botão discreto do app Android; a explicação abre ao tocar e o download só libera com o aceite */
 (function(){
 if(window.Capacitor)return;
-var APK='https://github.com/OMCXXIII/darkwall/releases/latest/download/darkwall.apk';
+var APK='https://github.com/user-attachments/files/36069400/darkwall-apk.zip';
 var view=document.getElementById('view');if(!view)return;
-var box=document.createElement('section');
-box.className='panel';
-box.setAttribute('aria-label','App DarkWall para Android');
-box.innerHTML='<b>📱 App DarkWall para Android (versão de teste)</b>'
-+'<p class="sub" style="margin:8px 0">Para o wallpaper animado continuar se mexendo no fundo do celular, use o nosso app. O site sozinho não consegue aplicar esse fundo animado.</p>'
-+'<p class="sub">O app ainda não é oficial: é distribuído fora da Play Store, só funciona em Android e pode ter falhas. O Android vai pedir permissão para instalar.</p>'
-+'<p class="sub">As regras são as mesmas do site: itens grátis são liberados ao compartilhar e itens premium são pagos, com o desconto de compartilhamento quando estiver ativo. A compra e o login dentro do app ainda estão em ajuste.</p>'
-+'<a class="btn gold" href="'+APK+'" rel="noopener" style="display:inline-block;text-decoration:none">Baixar app para Android (APK)</a>';
-view.parentNode.insertBefore(box,view);
+
+var wrap=document.createElement('div');
+wrap.style.cssText='display:flex;justify-content:center;margin:8px 0';
+wrap.innerHTML='<button type="button" class="chip" aria-haspopup="dialog">📱 Baixar app Android</button>';
+view.parentNode.insertBefore(wrap,view);
+
+var bg=document.createElement('div');
+bg.setAttribute('role','dialog');bg.setAttribute('aria-modal','true');bg.setAttribute('aria-labelledby','dwapt');
+bg.style.cssText='position:fixed;inset:0;z-index:60;display:none;overflow:auto;padding:16px;background:rgba(4,5,8,.9)';
+bg.innerHTML='<div class="panel" style="max-width:360px;margin:8vh auto 0">'
++'<b id="dwapt">App DarkWall para Android</b>'
++'<p class="sub" style="margin:10px 0">Para o wallpaper animado continuar se mexendo no fundo do celular, use o nosso app. O site sozinho não consegue aplicar esse fundo animado.</p>'
++'<p class="sub">O app está em fase de teste e ainda não é oficial: é distribuído fora da Play Store, só funciona em Android e pode ter falhas. O Android vai pedir permissão para instalar.</p>'
++'<p class="sub">Depois de baixar, abra o ZIP, toque em Extrair e instale o arquivo app-debug.apk.</p>'
++'<label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="dwapok" style="width:20px;height:20px;margin:0;flex:none"> <span>Li e concordo em instalar um app em fase de teste.</span></label>'
++'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn gold" id="dwapgo" disabled>Baixar</button><button type="button" class="btn" id="dwapx">Fechar</button></div></div>';
+document.body.appendChild(bg);
+
+var abre=wrap.firstChild,ok=bg.querySelector('#dwapok'),go=bg.querySelector('#dwapgo'),x=bg.querySelector('#dwapx');
+function marca(){go.disabled=!ok.checked;go.style.opacity=ok.checked?'1':'.45'}
+function fecha(){bg.style.display='none';abre.focus()}
+abre.onclick=function(){ok.checked=false;marca();bg.style.display='block';x.focus()};
+ok.onchange=marca;
+x.onclick=fecha;
+bg.onclick=function(e){if(e.target===bg)fecha()};
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&bg.style.display==='block')fecha()});
+go.onclick=function(){if(!ok.checked)return;location.href=APK;fecha()};
+marca();
 })();
