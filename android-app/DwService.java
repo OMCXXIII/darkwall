@@ -188,8 +188,12 @@ public class DwService extends WallpaperService {
                 float s = Math.min(cw / photo.getWidth(), ch / photo.getHeight());
                 float w = photo.getWidth() * s, h = photo.getHeight() * s;
                 boolean motion = prefs.getBoolean("motion", true);
-                float x = (cw - w) / 2 + (motion ? ox * cw * 0.03f : 0);
-                float y = (ch - h) / 2 - (motion ? oy * ch * 0.03f : 0);
+                // Mantém a imagem inteira dentro da tela: o parallax só usa a
+                // margem livre (letterbox), nunca desloca a foto para fora do visor.
+                float padX = Math.max(0f, (cw - w) / 2f);
+                float padY = Math.max(0f, (ch - h) / 2f);
+                float x = padX + (motion ? ox * padX : 0f);
+                float y = padY - (motion ? oy * padY : 0f);
                 c.drawBitmap(photo, null, new RectF(x, y, x + w, y + h), new Paint(Paint.FILTER_BITMAP_FLAG));
                 getSurfaceHolder().getSurface().unlockCanvasAndPost(c);
             } catch (Exception e) {
