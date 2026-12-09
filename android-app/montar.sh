@@ -35,4 +35,9 @@ svc='''<service android:name=".DwService" android:exported="true" android:label=
 assert '</application>' in s
 open(p,'w').write(s.replace('</application>',svc))
 PY
+sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
+cat >> android/app/build.gradle <<'G'
+dependencies { implementation 'com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1' }
+G
+sed -i 's#</application>#<meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment"/>\n    </application>#' $M/AndroidManifest.xml
 npx cap sync android
