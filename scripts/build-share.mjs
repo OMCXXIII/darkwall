@@ -52,6 +52,17 @@ if (!items.length) throw new Error('Catalogo vazio: nada a gerar');
 
 // Premium: usa a miniatura (nunca o arquivo grande). Grátis: usa a imagem completa.
 const imgOf = (w) => absUrl(w.premium ? w.thumb || w.url : w.url || w.thumb);
+const ogImageTags = (img, alt) => {
+  if (!img) return '';
+  const ext = new URL(img).pathname.toLowerCase().split('.').pop();
+  const type = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+  return `<meta property="og:image" content="${esc(img)}">
+<meta property="og:image:secure_url" content="${esc(img)}">
+<meta property="og:image:type" content="${type}">
+<meta property="og:image:alt" content="${esc(alt || 'DarkWall — wallpaper para celular')}">
+<meta name="twitter:image" content="${esc(img)}">
+`;
+};
 
 // ---------- 1) páginas por wallpaper ----------
 fs.mkdirSync('i', { recursive: true });
@@ -81,7 +92,7 @@ for (const w of items) {
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(pageUrl)}">
-${img ? `<meta property="og:image" content="${esc(img)}">\n<meta property="og:image:alt" content="${esc(w.title || 'Wallpaper')}">\n<meta name="twitter:image" content="${esc(img)}">\n` : ''}<meta name="twitter:card" content="summary">
+${ogImageTags(img, w.title || 'Wallpaper')}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <script>location.replace(${JSON.stringify(target)})</script>
@@ -107,7 +118,7 @@ const block = `<!--dw-og-->
 <meta property="og:title" content="DarkWall — Wallpapers gratuitos e premium">
 <meta property="og:description" content="${esc(homeDesc)}">
 <meta property="og:url" content="${esc(BASE)}">
-${heroImg ? `<meta property="og:image" content="${esc(heroImg)}">\n<meta property="og:image:alt" content="DarkWall — wallpapers para celular">\n<meta name="twitter:image" content="${esc(heroImg)}">\n` : ''}<meta name="twitter:card" content="summary">
+${ogImageTags(heroImg, 'DarkWall — wallpapers para celular')}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DarkWall — Wallpapers gratuitos e premium">
 <meta name="twitter:description" content="${esc(homeDesc)}">
 <!--/dw-og-->`;
