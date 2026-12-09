@@ -33,7 +33,8 @@ public class DwService extends WallpaperService {
         private SharedPreferences prefs;
         private MediaPlayer player;
         private Drawable gif;
-        private Bitmap photo, front;
+        private Bitmap photo;
+        private Bitmap backdrop;
         private boolean ready;
         // parallax: leitura suavizada, posição neutra e deslocamento (-1 a 1)
         private float fx, fy, bx, by, ox, oy;
@@ -107,6 +108,7 @@ public class DwService extends WallpaperService {
                             int max = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
                             int sample = 1;
                             while (max / sample > 2560) sample *= 2;
+                            d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                             d.setTargetSampleSize(sample);
                         });
                     } else {
@@ -119,11 +121,11 @@ public class DwService extends WallpaperService {
                         o.inSampleSize = sample;
                         photo = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
                     }
-                    File bg = new File(f.getPath() + ".bg.jpg"), fg = new File(f.getPath() + ".fg.png");
-                    if (bg.exists() && fg.exists()) {
-                        Bitmap back = BitmapFactory.decodeFile(bg.getPath());
-                        Bitmap top = BitmapFactory.decodeFile(fg.getPath());
-                        if (back != null && top != null) { photo = back; front = top; }
+                    try {
+                        backdrop = Bitmap.createScaledBitmap(photo, 24,
+                                Math.max(1, 24 * photo.getHeight() / photo.getWidth()), true);
+                    } catch (Exception e) {
+                        backdrop = null;
                     }
                     sensor(isVisible());
                     draw();
@@ -176,20 +178,19 @@ public class DwService extends WallpaperService {
         private void drawPhoto() {
             try {
                 Canvas c = getSurfaceHolder().getSurface().lockHardwareCanvas();
-                float s = Math.max((float) c.getWidth() / photo.getWidth(),
-                        (float) c.getHeight() / photo.getHeight()) * (prefs.getBoolean("motion", true) ? 1.12f : 1f);
-                float w = photo.getWidth() * s, h = photo.getHeight() * s;
-                float k = front == null ? 0.05f : 0.045f;
-                float x = (c.getWidth() - w) / 2 + ox * c.getWidth() * k;
-                float y = (c.getHeight() - h) / 2 - oy * c.getHeight() * k;
+                float cw = c.getWidth(), ch = c.getHeight();
                 c.drawColor(0xFF000000);
-                c.drawBitmap(photo, null, new RectF(x, y, x + w, y + h), new Paint(Paint.FILTER_BITMAP_FLAG));
-                if (front != null) {
-                    // a camada da frente anda no sentido oposto ao fundo
-                    float x2 = (c.getWidth() - w) / 2 - ox * c.getWidth() * 0.025f;
-                    float y2 = (c.getHeight() - h) / 2 + oy * c.getHeight() * 0.025f;
-                    c.drawBitmap(front, null, new RectF(x2, y2, x2 + w, y2 + h), new Paint(Paint.FILTER_BITMAP_FLAG));
+                // a foto aparece inteira, sem recorte; o que sobra é preenchido por um fundo desfocado
+                if (backdrop != null) {
+                    c.drawBitmap(backdrop, null, new RectF(0, 0, cw, ch), new Paint(Paint.FILTER_BITMAP_FLAG));
+                    c.drawColor(0x99000000);
                 }
+                float s = Math.min(cw / photo.getWidth(), ch / photo.getHeight());
+                float w = photo.getWidth() * s, h = photo.getHeight() * s;
+                boolean motion = prefs.getBoolean("motion", true);
+                float x = (cw - w) / 2 + (motion ? ox * cw * 0.03f : 0);
+                float y = (ch - h) / 2 - (motion ? oy * ch * 0.03f : 0);
+                c.drawBitmap(photo, null, new RectF(x, y, x + w, y + h), new Paint(Paint.FILTER_BITMAP_FLAG));
                 getSurfaceHolder().getSurface().unlockCanvasAndPost(c);
             } catch (Exception e) {
                 Log.e("DarkWall", "falha ao desenhar a foto", e);
@@ -212,7 +213,7 @@ public class DwService extends WallpaperService {
             if (player != null) { player.release(); player = null; }
             gif = null;
             photo = null;
-            front = null;
+            backdrop = null;
             sensor(false);
         }
 
