@@ -64,4 +64,14 @@ var v=document.getElementById('view');v.parentNode.insertBefore(mf,v);
 mf.onclick=function(){mf.disabled=true;
  P.pick().catch(function(x){alert((x&&x.message)||'Não foi possível usar a foto.')})
   .then(function(){mf.disabled=false})};
+
+/* efeito de profundidade opcional: ligado = a foto se move; desligado = imagem parada tradicional */
+var ef=document.createElement('button');ef.type='button';ef.className='chip';ef.style.cssText='display:block;margin:8px auto';
+v.parentNode.insertBefore(ef,v);
+var motion=ls.get('dw_motion',true);
+function rot(){ef.textContent=motion?'✨ Profundidade nas fotos: ligada':'Profundidade nas fotos: desligada';ef.setAttribute('aria-pressed',motion)}
+ef.onclick=function(){var novo=!motion;
+ P.setMotion({on:novo}).then(function(){motion=novo;ls.set('dw_motion',novo);rot()})
+  .catch(function(x){alert((x&&x.message)||'Não foi possível mudar o efeito.')})};
+rot();
 })();
