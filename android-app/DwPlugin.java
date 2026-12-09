@@ -85,6 +85,7 @@ public class DwPlugin extends Plugin {
             int n;
             while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
         }
+        if ("image".equals(type)) DwDepth.prepare(new File(c.getFilesDir(), name));
         c.getSharedPreferences("dw", Context.MODE_PRIVATE).edit()
                 .putString("file", name).putString("type", type).apply();
         Intent i = new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER);
