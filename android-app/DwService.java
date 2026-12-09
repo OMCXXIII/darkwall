@@ -1,8 +1,12 @@
 package br.darkwall.app;
 
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.ImageDecoder;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.Drawable;
 import android.media.MediaPlayer;
@@ -25,6 +29,7 @@ public class DwService extends WallpaperService {
         private SharedPreferences prefs;
         private MediaPlayer player;
         private Drawable gif;
+        private Bitmap photo;
         private boolean ready;
         private final Runnable frame = this::draw;
 
@@ -52,8 +57,19 @@ public class DwService extends WallpaperService {
             String name = prefs.getString("file", null);
             if (name == null) return;
             File f = new File(getFilesDir(), name);
+            String type = prefs.getString("type", "mp4");
             try {
-                if ("gif".equals(prefs.getString("type", "mp4"))) {
+                if ("image".equals(type)) {
+                    BitmapFactory.Options o = new BitmapFactory.Options();
+                    o.inJustDecodeBounds = true;
+                    BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+                    int sample = 1;
+                    while (Math.max(o.outWidth, o.outHeight) / sample > 2560) sample *= 2;
+                    o.inJustDecodeBounds = false;
+                    o.inSampleSize = sample;
+                    photo = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+                    draw();
+                } else if ("gif".equals(type)) {
                     if (Build.VERSION.SDK_INT < 28) return;
                     gif = ImageDecoder.decodeDrawable(ImageDecoder.createSource(f));
                     if (gif instanceof AnimatedImageDrawable) ((AnimatedImageDrawable) gif).start();
@@ -77,7 +93,12 @@ public class DwService extends WallpaperService {
 
         private void draw() {
             handler.removeCallbacks(frame);
-            if (gif == null || !isVisible() || Build.VERSION.SDK_INT < 28) return;
+            if (!isVisible()) return;
+            if (photo != null) {
+                drawPhoto();
+                return;
+            }
+            if (gif == null || Build.VERSION.SDK_INT < 28) return;
             Canvas c = getSurfaceHolder().getSurface().lockHardwareCanvas();
             try {
                 float s = Math.max((float) c.getWidth() / gif.getIntrinsicWidth(),
@@ -94,6 +115,21 @@ public class DwService extends WallpaperService {
             handler.postDelayed(frame, 33);
         }
 
+        private void drawPhoto() {
+            try {
+                Canvas c = getSurfaceHolder().getSurface().lockHardwareCanvas();
+                float s = Math.max((float) c.getWidth() / photo.getWidth(),
+                        (float) c.getHeight() / photo.getHeight());
+                float w = photo.getWidth() * s, h = photo.getHeight() * s;
+                float x = (c.getWidth() - w) / 2, y = (c.getHeight() - h) / 2;
+                c.drawColor(0xFF000000);
+                c.drawBitmap(photo, null, new RectF(x, y, x + w, y + h), new Paint(Paint.FILTER_BITMAP_FLAG));
+                getSurfaceHolder().getSurface().unlockCanvasAndPost(c);
+            } catch (Exception e) {
+                Log.e("DarkWall", "falha ao desenhar a foto", e);
+            }
+        }
+
         @Override
         public void onVisibilityChanged(boolean visible) {
             if (player != null) {
@@ -108,6 +144,7 @@ public class DwService extends WallpaperService {
             handler.removeCallbacks(frame);
             if (player != null) { player.release(); player = null; }
             gif = null;
+            photo = null;
         }
 
         @Override
