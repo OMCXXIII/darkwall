@@ -62,7 +62,7 @@ public class DwService extends WallpaperService {
         private void sensor(boolean on) {
             SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
             sm.unregisterListener(tilt);
-            if (!on || photo == null) return;
+            if (!on || photo == null || !prefs.getBoolean("motion", true)) return;
             Sensor a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             first = true;
             if (a != null) sm.registerListener(tilt, a, SensorManager.SENSOR_DELAY_GAME);
@@ -85,6 +85,11 @@ public class DwService extends WallpaperService {
         @Override
         public void onSharedPreferenceChanged(SharedPreferences p, String key) {
             if (ready && "file".equals(key)) load();
+            if (ready && "motion".equals(key)) {
+                ox = oy = 0;
+                sensor(isVisible());
+                draw();
+            }
         }
 
         private void load() {
@@ -166,7 +171,7 @@ public class DwService extends WallpaperService {
             try {
                 Canvas c = getSurfaceHolder().getSurface().lockHardwareCanvas();
                 float s = Math.max((float) c.getWidth() / photo.getWidth(),
-                        (float) c.getHeight() / photo.getHeight()) * 1.12f;
+                        (float) c.getHeight() / photo.getHeight()) * (prefs.getBoolean("motion", true) ? 1.12f : 1f);
                 float w = photo.getWidth() * s, h = photo.getHeight() * s;
                 float x = (c.getWidth() - w) / 2 + ox * c.getWidth() * 0.05f;
                 float y = (c.getHeight() - h) / 2 - oy * c.getHeight() * 0.05f;
