@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.net.Uri;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.Plugin;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
@@ -21,6 +22,20 @@ import java.net.URL;
 
 @CapacitorPlugin(name = "DwWallpaper")
 public class DwPlugin extends Plugin {
+    @PluginMethod
+    public void getVersion(PluginCall call) {
+        try {
+            android.content.pm.PackageInfo info = getContext().getPackageManager()
+                    .getPackageInfo(getContext().getPackageName(), 0);
+            JSObject result = new JSObject();
+            result.put("versionCode", info.versionCode);
+            result.put("versionName", info.versionName);
+            call.resolve(result);
+        } catch (Exception e) {
+            call.reject("Não foi possível consultar a versão: " + e.getMessage());
+        }
+    }
+
     @PluginMethod
     public void apply(PluginCall call) {
         String url = call.getString("url");
