@@ -33,7 +33,7 @@ public class DwService extends WallpaperService {
         private SharedPreferences prefs;
         private MediaPlayer player;
         private Drawable gif;
-        private Bitmap photo;
+        private Bitmap photo, front;
         private boolean ready;
         // parallax: leitura suavizada, posição neutra e deslocamento (-1 a 1)
         private float fx, fy, bx, by, ox, oy;
@@ -119,6 +119,12 @@ public class DwService extends WallpaperService {
                         o.inSampleSize = sample;
                         photo = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
                     }
+                    File bg = new File(f.getPath() + ".bg.jpg"), fg = new File(f.getPath() + ".fg.png");
+                    if (bg.exists() && fg.exists()) {
+                        Bitmap back = BitmapFactory.decodeFile(bg.getPath());
+                        Bitmap top = BitmapFactory.decodeFile(fg.getPath());
+                        if (back != null && top != null) { photo = back; front = top; }
+                    }
                     sensor(isVisible());
                     draw();
                 } else if ("gif".equals(type)) {
@@ -173,10 +179,17 @@ public class DwService extends WallpaperService {
                 float s = Math.max((float) c.getWidth() / photo.getWidth(),
                         (float) c.getHeight() / photo.getHeight()) * (prefs.getBoolean("motion", true) ? 1.12f : 1f);
                 float w = photo.getWidth() * s, h = photo.getHeight() * s;
-                float x = (c.getWidth() - w) / 2 + ox * c.getWidth() * 0.05f;
-                float y = (c.getHeight() - h) / 2 - oy * c.getHeight() * 0.05f;
+                float k = front == null ? 0.05f : 0.045f;
+                float x = (c.getWidth() - w) / 2 + ox * c.getWidth() * k;
+                float y = (c.getHeight() - h) / 2 - oy * c.getHeight() * k;
                 c.drawColor(0xFF000000);
                 c.drawBitmap(photo, null, new RectF(x, y, x + w, y + h), new Paint(Paint.FILTER_BITMAP_FLAG));
+                if (front != null) {
+                    // a camada da frente anda no sentido oposto ao fundo
+                    float x2 = (c.getWidth() - w) / 2 - ox * c.getWidth() * 0.025f;
+                    float y2 = (c.getHeight() - h) / 2 + oy * c.getHeight() * 0.025f;
+                    c.drawBitmap(front, null, new RectF(x2, y2, x2 + w, y2 + h), new Paint(Paint.FILTER_BITMAP_FLAG));
+                }
                 getSurfaceHolder().getSurface().unlockCanvasAndPost(c);
             } catch (Exception e) {
                 Log.e("DarkWall", "falha ao desenhar a foto", e);
@@ -199,6 +212,7 @@ public class DwService extends WallpaperService {
             if (player != null) { player.release(); player = null; }
             gif = null;
             photo = null;
+            front = null;
             sensor(false);
         }
 
