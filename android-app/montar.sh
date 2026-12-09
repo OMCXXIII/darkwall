@@ -4,18 +4,18 @@ R="$PWD"
 mkdir -p build-app/www
 cp index.html ./*.js build-app/www/
 for d in c i w; do if [ -d "$d" ]; then cp -r "$d" build-app/www/; fi; done
-cp android-app/dw-app.js build-app/www/
+cp android-app/dw-app.js android-app/dw-conta.js build-app/www/
 python3 - <<'PY'
 p='build-app/www/index.html'
 s=open(p,encoding='utf-8').read()
-tag='<script src="dw-app.js"></script>'
+tag='<script src="dw-app.js"></script><script src="dw-conta.js"></script>'
 k=s.rfind('</body>')
 s=s[:k]+tag+s[k:] if k>-1 else s+tag
 open(p,'w',encoding='utf-8').write(s)
 PY
 cd build-app
 npm init -y >/dev/null
-npm install @capacitor/core@7.0.0 @capacitor/cli@7.0.0 @capacitor/android@7.0.0
+npm install @capacitor/core@7.0.0 @capacitor/cli@7.0.0 @capacitor/android@7.0.0 @capacitor/app@7.0.0 @capacitor/browser@7.0.0
 echo '{"appId":"br.darkwall.app","appName":"DarkWall","webDir":"www"}' > capacitor.config.json
 npx cap add android
 M=android/app/src/main
@@ -33,7 +33,17 @@ svc='''<service android:name=".DwService" android:exported="true" android:label=
         </service>
     </application>'''
 assert '</application>' in s
-open(p,'w').write(s.replace('</application>',svc))
+s=s.replace('</application>',svc)
+link='''<intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="darkwall" android:host="auth"/>
+            </intent-filter>
+        </activity>'''
+assert '</activity>' in s
+s=s.replace('</activity>',link,1)
+open(p,'w').write(s)
 PY
 sed -i 's/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
 cat >> android/app/build.gradle <<'G'
