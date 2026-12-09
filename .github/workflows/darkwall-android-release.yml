@@ -2,7 +2,7 @@ name: DarkWall Android Release
 
 on:
   push:
-    branches: [main]
+    branches: [main, app-android]
   workflow_dispatch:
 
 permissions:
@@ -78,7 +78,7 @@ jobs:
           name: DarkWall Android ${{ steps.version.outputs.code }}
           body: |
             Atualização automática do aplicativo DarkWall.
-            APK compilado com o conteúdo atual do site na branch main.
+            APK compilado com o conteúdo atual do site (main) e fontes Android (app-android).
           files: saida/darkwall.apk
           make_latest: true
         env:
