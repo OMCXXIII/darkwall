@@ -19,22 +19,34 @@ nav=function(){var r=_nav.apply(this,arguments);
 /* compartilhar libera o download grátis */
 var travado=function(){return cur&&!cur.premium&&!isAdmin&&!tem(shared,cur.id)};
 var md=$('md'),mf=$('mf'),_dl=md.onclick;
-function libera(w){if(!tem(shared,w.id)){shared=shared.concat(w.id);ls.set('dw_shared',shared)}bump(w,'shares');pinta();
- /* baixa sozinho quando a pessoa volta ao site; o botão Baixar fica como reserva */
- var vai=function(){if(document.hidden)return;document.removeEventListener('visibilitychange',vai);
-  if(!w.premium&&cur&&cur.id===w.id){$('shp').style.display='none';download(w)}};
- setTimeout(function(){if(document.hidden)document.addEventListener('visibilitychange',vai);else vai()},1500)}
-/* só as redes do DarkWall liberam o download */
-function redes(){var w=cur,p=$('shp'),u=shareUrl(w),e=encodeURIComponent;p.onclick=null;p.innerHTML='';
- [['Facebook','https://www.facebook.com/sharer/sharer.php?u='+e(u)],
-  ['Pinterest','https://www.pinterest.com/pin/create/button/?url='+e(u)+'&description='+e(w.title)+(w.url?'&media='+e(new URL(w.url,location.href).href):'')],
-  ['Instagram','https://www.instagram.com/',1],['TikTok','https://www.tiktok.com/',1]].forEach(function(r){
-  var a=document.createElement('a');a.className='btn';a.target='_blank';a.rel='noopener';a.style.textDecoration='none';a.href=r[1];
-  a.textContent=r[2]?r[0]+' (copia o link)':r[0];
-  a.onclick=function(){if(r[2]){try{navigator.clipboard.writeText(u).catch(function(){prompt('Copie o link:',u)})}catch(x){prompt('Copie o link:',u)}}libera(w)};
+var ESPERA=20000,wait=ls.get('dw_wait',{}),travei=false;
+function falta(id){return wait[id]?Math.max(1,Math.ceil((wait[id]-Date.now())/1000)):0}
+function libera(w){if(tem(shared,w.id)||wait[w.id])return;
+ wait[w.id]=Date.now()+ESPERA;ls.set('dw_wait',wait);bump(w,'shares');$('shp').style.display='none';pinta()}
+/* só libera depois de 20 s e com a pessoa de volta na tela */
+setInterval(function(){if(document.hidden)return;
+ Object.keys(wait).forEach(function(id){
+  if(Date.now()<wait[id])return pinta();
+  delete wait[id];ls.set('dw_wait',wait);
+  if(!tem(shared,id)){shared=shared.concat(id);ls.set('dw_shared',shared)}
+  pinta();
+  if(cur&&cur.id===id&&!cur.premium&&$('modal').classList.contains('on'))download(cur)})},500);
+function redes(){var w=cur,p=$('shp'),u=shareUrl(w),e=encodeURIComponent,msg='Olha esse wallpaper no DarkWall: '+w.title;
+ p.onclick=null;p.innerHTML='';
+ var av=document.createElement('div');av.style.cssText='grid-column:1/-1;text-align:center;color:#fff';
+ av.textContent=w.premium&&pct()?'Compartilhe e ganhe '+pct()+'% de desconto':'Compartilhe para liberar a imagem';p.appendChild(av);
+ [['WhatsApp','#128C4A','https://wa.me/?text='+e(msg+' '+u)],
+  ['Instagram Direct','#C13584','https://www.instagram.com/direct/inbox/',1],
+  ['Facebook','#1877F2','https://www.facebook.com/sharer/sharer.php?u='+e(u)],
+  ['TikTok mensagens','#222','https://www.tiktok.com/messages',1],
+  ['Pinterest','#BD081C','https://www.pinterest.com/pin/create/button/?url='+e(u)+'&description='+e(w.title)+(w.url?'&media='+e(new URL(w.url,location.href).href):'')]
+ ].forEach(function(r){var a=document.createElement('a');a.target='_blank';a.rel='noopener';a.href=r[2];
+  a.textContent=r[0]+(r[3]?' · cole o link':'');
+  a.style.cssText='display:flex;align-items:center;justify-content:center;min-height:46px;padding:6px 10px;border-radius:12px;color:#fff;font-weight:600;text-align:center;text-decoration:none;background:'+r[1];
+  a.onclick=function(){if(r[3]){var f=function(){prompt('Copie o link:',u)};try{navigator.clipboard.writeText(u).catch(f)}catch(x){f()}}libera(w)};
   p.appendChild(a)});
- var av=document.createElement('div');av.textContent=w.premium?'Compartilhe em uma destas redes para ganhar '+pct()+'% de desconto:':'Compartilhe em uma destas redes para ter acesso à imagem:';av.style.cssText='width:100%;text-align:center;color:#fff';p.insertBefore(av,p.firstChild);
- p.style.display='flex'}
+ p.style.display='grid';p.style.gridTemplateColumns='1fr 1fr';p.style.gap='8px'}
+$('msh').onclick=function(){var p=$('shp');if(p.style.display==='grid'){p.style.display='none';return}redes()};
 md.onclick=function(ev){if(!travado())return _dl.call(this,ev);redes()};
 
 var ml=document.createElement('button');ml.className='btn';mf.insertAdjacentElement('afterend',ml);
@@ -44,13 +56,17 @@ function pinta(){if(!cur)return;
  pintaOff();
  txt(mf,tem(likes,cur.id)?'♥ Gostei':'♡ Gostei');
  txt(ml,tem(favs,cur.id)?'★ Na lista de desejos':'☆ Lista de desejos');
- if(travado())txt(md,LBL);else if(md.textContent===LBL)txt(md,'Baixar')}
+ var n=falta(cur.id);
+ if(n&&!cur.premium&&!isAdmin){md.disabled=travei=true;txt(md,'⏳ Liberando em '+n+' s');return}
+ if(travei){md.disabled=travei=false;if(!cur.premium&&!travado())txt(md,'Baixar')}
+ if(travado())txt(md,LBL);else if(md.textContent===LBL)txt(md,'Baixar');
+ if(n&&cur.premium&&pct())txt(md2,'⏳ Desconto em '+n+' s')}
 /* desconto por compartilhar (arte paga avulsa). A porcentagem é definida no admin. */
 function pct(){var p=Math.round(+(D.set&&D.set.shareOff)||0);return p>0&&p<=90?p:0}
 function comOff(w){return Math.round(Math.round(price(w)*100)*(100-pct())/100)/100}
 function vale(id){var w=all().find(function(x){return x.id===id});return !!(w&&w.premium&&pct()&&tem(shared,id))}
 var md2=document.createElement('button');md2.className='btn gold';md.insertAdjacentElement('afterend',md2);
-md2.onclick=function(){var w=cur;if(!tem(shared,w.id)){var m=ls.get('dw_orders',{});Object.keys(m).forEach(function(k){if(m[k].wid===w.id&&(m[k].st||'pending')==='pending')m[k].sup=1});ls.set('dw_orders',m);redes()}else buyOpen(w)};
+md2.onclick=function(){var w=cur;if(wait[w.id])return;if(!tem(shared,w.id)){var m=ls.get('dw_orders',{});Object.keys(m).forEach(function(k){if(m[k].wid===w.id&&(m[k].st||'pending')==='pending')m[k].sup=1});ls.set('dw_orders',m);redes()}else buyOpen(w)};
 var _buy=buyOpen;
 buyOpen=function(w){return _buy(w&&vale(w.id)?Object.assign({},w,{price:comOff(w)}):w)};
 var _fn=fn;
