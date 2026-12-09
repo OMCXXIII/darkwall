@@ -80,4 +80,30 @@ function perguntar(){return new Promise(function(res){
   document.body.removeChild(o);res(v==='1'?true:v==='0'?false:null)};
  document.body.appendChild(o)})}
 async function escolheEfeito(){var on=await perguntar();if(on===null)return false;await P.setMotion({on:on});return true}
+
+/* Atualização do app: verifica a release estável e só baixa após confirmação do usuário. */
+async function verificarAtualizacao(){
+ try{
+  var chave='dw_update_check',agora=Date.now();
+  var ultima=Number(localStorage.getItem(chave)||0);
+  if(agora-ultima<8*60*60*1000)return;
+  localStorage.setItem(chave,String(agora));
+  if(typeof P.getVersion!=='function')return;
+  var instalada=await P.getVersion();
+  var resposta=await fetch('https://api.github.com/repos/OMCXXIII/darkwall/releases/latest',{
+   headers:{'Accept':'application/vnd.github+json'},cache:'no-store'
+  });
+  if(!resposta.ok)return;
+  var release=await resposta.json();
+  var publicada=parseInt(String(release.tag_name||'').replace(/^app-v/,''),10);
+  if(!Number.isFinite(publicada)||publicada<=Number(instalada.versionCode||0))return;
+  if(confirm('Há uma atualização do DarkWall disponível. Deseja baixar agora?')){
+   var url='https://github.com/OMCXXIII/darkwall/releases/latest/download/darkwall.apk';
+   var Browser=C.Plugins&&C.Plugins.Browser;
+   if(Browser&&typeof Browser.open==='function')await Browser.open({url:url});
+   else window.open(url,'_system');
+  }
+ }catch(e){}
+}
+setTimeout(verificarAtualizacao,3000);
 })();
