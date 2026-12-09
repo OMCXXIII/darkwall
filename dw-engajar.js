@@ -19,6 +19,7 @@ nav=function(){var r=_nav.apply(this,arguments);
 var travado=function(){return cur&&!cur.premium&&!isAdmin&&!tem(shared,cur.id)};
 var md=$('md'),mf=$('mf'),_dl=md.onclick;
 var ESPERA=20000,PREPARO=20000,wait=ls.get('dw_wait',{}),pending=ls.get('dw_share_pending',{}),travei=false,hiddenAt=0;
+if(!ls.get('dw_share_gate_v2',false)){wait={};ls.set('dw_wait',wait);ls.set('dw_share_gate_v2',true)}
 function falta(id){return wait[id]?Math.max(1,Math.ceil((wait[id]-Date.now())/1000)):0}
 function registraTentativa(w){pending[w.id]={at:Date.now()};ls.set('dw_share_pending',pending);pintaShare()}
 function libera(w){if(tem(shared,w.id)||wait[w.id])return;
