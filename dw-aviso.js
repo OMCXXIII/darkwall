@@ -1,7 +1,7 @@
 /* DarkWall · botão discreto do app Android; a explicação abre ao tocar e o download só libera com o aceite */
 (function(){
 if(window.Capacitor)return;
-var APK='https://github.com/user-attachments/files/36069400/darkwall-apk.zip';
+var APK='https://github.com/user-attachments/files/36098454/darkwall-apk.zip';
 var view=document.getElementById('view');if(!view)return;
 
 var wrap=document.createElement('div');
@@ -16,7 +16,7 @@ bg.innerHTML='<div class="panel" style="max-width:360px;margin:8vh auto 0">'
 +'<b id="dwapt">App DarkWall para Android</b>'
 +'<p class="sub" style="margin:10px 0">Para o wallpaper animado continuar se mexendo no fundo do celular, use o nosso app. O site sozinho não consegue aplicar esse fundo animado.</p>'
 +'<p class="sub">O app está em fase de teste e ainda não é oficial: é distribuído fora da Play Store, só funciona em Android e pode ter falhas. O Android vai pedir permissão para instalar.</p>'
-+'<p class="sub">Depois de baixar, abra o ZIP, toque em Extrair e instale o arquivo app-debug.apk.</p>'
++'<p class="sub">Depois de baixar, abra o ZIP, toque em Extrair e instale o arquivo darkwall.apk.</p>'
 +'<label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0"><input type="checkbox" id="dwapok" style="width:20px;height:20px;margin:0;flex:none"> <span>Li e concordo em instalar um app em fase de teste.</span></label>'
 +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn gold" id="dwapgo" disabled>Baixar</button><button type="button" class="btn" id="dwapx">Fechar</button></div></div>';
 document.body.appendChild(bg);
