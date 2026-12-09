@@ -9,6 +9,10 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.Drawable;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Handler;
@@ -31,6 +35,38 @@ public class DwService extends WallpaperService {
         private Drawable gif;
         private Bitmap photo;
         private boolean ready;
+        // parallax: leitura suavizada, posição neutra e deslocamento (-1 a 1)
+        private float fx, fy, bx, by, ox, oy;
+        private boolean first = true;
+        private final SensorEventListener tilt = new SensorEventListener() {
+            @Override
+            public void onSensorChanged(SensorEvent e) {
+                if (first) { fx = bx = e.values[0]; fy = by = e.values[1]; first = false; }
+                fx += (e.values[0] - fx) * 0.12f;
+                fy += (e.values[1] - fy) * 0.12f;
+                // a posição neutra acompanha devagar o jeito que a pessoa segura o aparelho
+                bx += (fx - bx) * 0.01f;
+                by += (fy - by) * 0.01f;
+                float nx = Math.max(-1f, Math.min(1f, (fx - bx) / 3f));
+                float ny = Math.max(-1f, Math.min(1f, (fy - by) / 3f));
+                if (Math.abs(nx - ox) + Math.abs(ny - oy) > 0.004f) {
+                    ox = nx;
+                    oy = ny;
+                    if (photo != null && isVisible()) drawPhoto();
+                }
+            }
+            @Override
+            public void onAccuracyChanged(Sensor sensor, int accuracy) { }
+        };
+
+        private void sensor(boolean on) {
+            SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
+            sm.unregisterListener(tilt);
+            if (!on || photo == null) return;
+            Sensor a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            first = true;
+            if (a != null) sm.registerListener(tilt, a, SensorManager.SENSOR_DELAY_GAME);
+        }
         private final Runnable frame = this::draw;
 
         @Override
@@ -60,14 +96,25 @@ public class DwService extends WallpaperService {
             String type = prefs.getString("type", "mp4");
             try {
                 if ("image".equals(type)) {
-                    BitmapFactory.Options o = new BitmapFactory.Options();
-                    o.inJustDecodeBounds = true;
-                    BitmapFactory.decodeFile(f.getAbsolutePath(), o);
-                    int sample = 1;
-                    while (Math.max(o.outWidth, o.outHeight) / sample > 2560) sample *= 2;
-                    o.inJustDecodeBounds = false;
-                    o.inSampleSize = sample;
-                    photo = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+                    if (Build.VERSION.SDK_INT >= 28) {
+                        // ImageDecoder respeita a rotação das fotos da câmera
+                        photo = ImageDecoder.decodeBitmap(ImageDecoder.createSource(f), (d, info, src) -> {
+                            int max = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                            int sample = 1;
+                            while (max / sample > 2560) sample *= 2;
+                            d.setTargetSampleSize(sample);
+                        });
+                    } else {
+                        BitmapFactory.Options o = new BitmapFactory.Options();
+                        o.inJustDecodeBounds = true;
+                        BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+                        int sample = 1;
+                        while (Math.max(o.outWidth, o.outHeight) / sample > 2560) sample *= 2;
+                        o.inJustDecodeBounds = false;
+                        o.inSampleSize = sample;
+                        photo = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+                    }
+                    sensor(isVisible());
                     draw();
                 } else if ("gif".equals(type)) {
                     if (Build.VERSION.SDK_INT < 28) return;
@@ -119,9 +166,10 @@ public class DwService extends WallpaperService {
             try {
                 Canvas c = getSurfaceHolder().getSurface().lockHardwareCanvas();
                 float s = Math.max((float) c.getWidth() / photo.getWidth(),
-                        (float) c.getHeight() / photo.getHeight());
+                        (float) c.getHeight() / photo.getHeight()) * 1.12f;
                 float w = photo.getWidth() * s, h = photo.getHeight() * s;
-                float x = (c.getWidth() - w) / 2, y = (c.getHeight() - h) / 2;
+                float x = (c.getWidth() - w) / 2 + ox * c.getWidth() * 0.05f;
+                float y = (c.getHeight() - h) / 2 - oy * c.getHeight() * 0.05f;
                 c.drawColor(0xFF000000);
                 c.drawBitmap(photo, null, new RectF(x, y, x + w, y + h), new Paint(Paint.FILTER_BITMAP_FLAG));
                 getSurfaceHolder().getSurface().unlockCanvasAndPost(c);
@@ -137,6 +185,7 @@ public class DwService extends WallpaperService {
                     if (visible) player.start(); else player.pause();
                 } catch (IllegalStateException ignored) { }
             }
+            sensor(visible);
             if (visible) draw(); else handler.removeCallbacks(frame);
         }
 
@@ -145,6 +194,7 @@ public class DwService extends WallpaperService {
             if (player != null) { player.release(); player = null; }
             gif = null;
             photo = null;
+            sensor(false);
         }
 
         @Override
