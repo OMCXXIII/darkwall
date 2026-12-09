@@ -35,7 +35,7 @@ async function fonte(w){
  return {url:new URL(await dlUrl(w),SITE).href,type:'image'}}
 async function aplicar(w){
  if(busy)return;busy=true;b.disabled=true;b.textContent='Preparando…';
- try{await P.apply(await fonte(w))}
+ try{var f=await fonte(w);if(f.type!=='image'||await escolheEfeito())await P.apply(f)}
  catch(x){alert((x&&x.message)||'Falha ao aplicar.')}
  busy=false;b.disabled=false;paint()}
 
@@ -62,16 +62,22 @@ var mf=document.createElement('button');mf.type='button';mf.className='chip';mf.
 mf.style.cssText='display:block;margin:8px auto';
 var v=document.getElementById('view');v.parentNode.insertBefore(mf,v);
 mf.onclick=function(){mf.disabled=true;
- P.pick().catch(function(x){alert((x&&x.message)||'Não foi possível usar a foto.')})
+ escolheEfeito().then(function(ok){if(ok)return P.pick()}).catch(function(x){alert((x&&x.message)||'Não foi possível usar a foto.')})
   .then(function(){mf.disabled=false})};
 
-/* efeito de profundidade opcional: ligado = a foto se move; desligado = imagem parada tradicional */
-var ef=document.createElement('button');ef.type='button';ef.className='chip';ef.style.cssText='display:block;margin:8px auto';
-v.parentNode.insertBefore(ef,v);
-var motion=ls.get('dw_motion',true);
-function rot(){ef.textContent=motion?'✨ Profundidade nas fotos: ligada':'Profundidade nas fotos: desligada';ef.setAttribute('aria-pressed',motion)}
-ef.onclick=function(){var novo=!motion;
- P.setMotion({on:novo}).then(function(){motion=novo;ls.set('dw_motion',novo);rot()})
-  .catch(function(x){alert((x&&x.message)||'Não foi possível mudar o efeito.')})};
-rot();
+/* pergunta, na hora de aplicar uma foto, se quer o efeito de profundidade ou a imagem fixa */
+function perguntar(){return new Promise(function(res){
+ var o=document.createElement('div');
+ o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+ o.style.cssText='position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,5,8,.9)';
+ o.innerHTML='<div class="panel" style="max-width:340px;width:100%"><b>Como deseja aplicar a foto?</b>'
+ +'<p class="sub" style="margin:8px 0 12px">Com profundidade, a foto se mexe de leve quando você inclina o celular. A foto aparece inteira, sem recorte.</p>'
+ +'<div style="display:grid;gap:8px"><button type="button" class="btn gold" data-v="1">✨ Com profundidade</button>'
+ +'<button type="button" class="btn" data-v="0">🖼 Imagem fixa</button>'
+ +'<button type="button" class="btn" data-v="x">Cancelar</button></div></div>';
+ o.onclick=function(e){var v=e.target.getAttribute&&e.target.getAttribute('data-v');
+  if(v===null&&e.target!==o)return;
+  document.body.removeChild(o);res(v==='1'?true:v==='0'?false:null)};
+ document.body.appendChild(o)})}
+async function escolheEfeito(){var on=await perguntar();if(on===null)return false;await P.setMotion({on:on});return true}
 })();
