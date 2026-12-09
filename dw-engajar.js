@@ -5,7 +5,6 @@ if([typeof card,typeof toggleFav,typeof bump,typeof nav,typeof render,typeof fav
 var LBL='🔒 Compartilhe para baixar',likes=ls.get('dw_likes',[]),shared=ls.get('dw_shared',[]);
 var tem=function(l,id){return l.indexOf(id)>-1};
 
-/* coração = curtida: só soma na contagem da imagem */
 toggleFav=function(id){var w=all().find(function(x){return x.id===id});if(!w)return;
  var on=!tem(likes,id);likes=on?likes.concat(id):likes.filter(function(i){return i!==id});
  ls.set('dw_likes',likes);bump(w,'favs',on?1:-1);render()};
