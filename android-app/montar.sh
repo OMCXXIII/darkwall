@@ -50,6 +50,6 @@ cat >> android/app/build.gradle <<'G'
 dependencies { implementation 'com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1' }
 G
 sed -i 's#</application>#<meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment"/>\n    </application>#' $M/AndroidManifest.xml
-sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${GITHUB_RUN_NUMBER:-1}/" android/app/build.gradle
+sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${DW_VERSION_CODE:-${GITHUB_RUN_NUMBER:-1}}/" android/app/build.gradle
 grep -n versionCode android/app/build.gradle
 npx cap sync android
