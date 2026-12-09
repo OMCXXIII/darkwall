@@ -44,6 +44,13 @@ public class DwPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void setMotion(PluginCall call) {
+        getContext().getSharedPreferences("dw", Context.MODE_PRIVATE).edit()
+                .putBoolean("motion", Boolean.TRUE.equals(call.getBoolean("on", true))).apply();
+        call.resolve();
+    }
+
+    @PluginMethod
     public void pick(PluginCall call) {
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         i.addCategory(Intent.CATEGORY_OPENABLE);
