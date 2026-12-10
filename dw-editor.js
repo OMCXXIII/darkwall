@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 var S=root.DWS;if(!S)return;
-var app=null,canvas=null,stage=null,side=null,selected=null,original=false,previewScale=1,tool='select',drag=null,cropRect=null,cropStart=null,cropRatio='free',projectsCache=[],lastFocus=null,renderQueued=false;
+var app=null,canvas=null,stage=null,side=null,selected=null,original=false,previewScale=1,tool='select',drag=null,cropRect=null,cropStart=null,cropRatio='free',projectsCache=[],lastFocus=null,renderQueued=false,pendingImageExport=null;
 var $=function(q){return app&&app.querySelector(q)};
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
@@ -89,7 +89,7 @@ function pointerUp(){if(tool==='crop'&&cropStart){cropStart=null;draw();return}i
 async function importFiles(files){for(var i=0;i<files.length;i++){if(!files[i].type.startsWith('image/'))continue;try{var l=await S.addImage(files[i]);selected=l.id}catch(e){msg(e.message)}}draw();panel();msg('Foto adicionada ao projeto')}
 function showModal(html){$('[data-modal]').innerHTML='<div class="modal"><div class="dialog">'+html+'</div></div>'}
 function hideModal(){$('[data-modal]').innerHTML=''}
-function exportDialog(){showModal('<h2>Exportar imagem</h2><label class="field"><span>Formato</span><select data-export-type><option value="image/png">PNG · qualidade máxima</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label><label class="field"><span>Qualidade</span><input type="range" data-export-quality min=".5" max="1" step=".01" value=".92"></label><label class="field"><span>Resolução</span><select data-export-scale><option value="1">Original · '+S.doc.width+' × '+S.doc.height+'</option><option value="2">2× · alta resolução</option><option value=".75">75% · arquivo menor</option></select></label><p class="hint">A imagem será processada neste aparelho. Fotos e projetos não são enviados ao servidor.</p><div class="row"><button data-modal-close>Cancelar</button><button data-modal-export class="primary">Gerar imagem</button></div>')}
+function exportDialog(){pendingImageExport=null;showModal('<h2>Exportar imagem</h2><label class="field"><span>Formato</span><select data-export-type><option value="image/png">PNG · qualidade máxima</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label><label class="field"><span>Qualidade</span><input type="range" data-export-quality min=".5" max="1" step=".01" value=".92"></label><label class="field"><span>Resolução</span><select data-export-scale><option value="1">Original · '+S.doc.width+' × '+S.doc.height+'</option><option value="2">2× · alta resolução</option><option value=".75">75% · arquivo menor</option></select></label><p class="hint">Depois de gerar, você poderá salvar a imagem ou aplicá-la como plano de fundo.</p><div class="row"><button data-modal-close>Cancelar</button><button data-modal-export class="primary">Gerar imagem</button></div>')}
 function blobDataUrl(blob){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=function(){no(new Error('Não foi possível preparar o arquivo.'))};r.readAsDataURL(blob)})}
 async function exportNow(){
  var btn=$('[data-modal-export]'),type=$('[data-export-type]').value,q=+$('[data-export-quality]').value,k=+$('[data-export-scale]').value;
@@ -97,20 +97,34 @@ async function exportNow(){
  try{
   var blob=await S.exportBlob({type:type,quality:q,scale:k,background:S.doc.bg});
   var ext=type.split('/')[1].replace('jpeg','jpg'),name=(S.doc.name||'DarkWall').replace(/[^\\w-]+/g,'_')+'.'+ext;
+  pendingImageExport={blob:blob,name:name,type:type};
+  showModal('<h2>Imagem pronta</h2><p class="hint">'+esc(name)+' · '+(blob.size/1048576).toFixed(2)+' MB</p><p>O que deseja fazer com a imagem?</p><div class="row"><button data-modal-close>Cancelar</button><button data-image-save>Salvar no aparelho</button><button data-image-wallpaper class="primary">Aplicar como plano de fundo</button></div>');
+  msg('Imagem gerada. Escolha como deseja usá-la.');
+ }catch(e){msg('Não foi possível gerar a imagem: '+(e.message||'erro'));if(btn){btn.disabled=false;btn.textContent='Gerar imagem'}}
+}
+async function saveImageExport(){
+ if(!pendingImageExport)return;var p=pendingImageExport;
+ try{
   var native=root.Capacitor&&typeof root.Capacitor.isNativePlatform==='function'&&root.Capacitor.isNativePlatform();
   var plugin=native&&root.Capacitor.Plugins&&root.Capacitor.Plugins.DwWallpaper;
   if(plugin&&typeof plugin.saveMedia==='function'){
-   await plugin.saveMedia({data:await blobDataUrl(blob),fileName:name,mimeType:type});
-   hideModal();msg('Imagem salva em Imagens > DarkWall Studio ✓');return;
+   await plugin.saveMedia({data:await blobDataUrl(p.blob),fileName:p.name,mimeType:p.type});
+   hideModal();pendingImageExport=null;msg('Imagem salva em Imagens > DarkWall Studio ✓');return;
   }
-  var file=new File([blob],name,{type:type});
-  if(native&&root.navigator.share&&root.navigator.canShare&&root.navigator.canShare({files:[file]})){
-   await root.navigator.share({files:[file],title:'DarkWall Studio',text:'Imagem criada no DarkWall Studio'});
-   hideModal();msg('Exportação concluída ✓');return;
+  var file=new File([p.blob],p.name,{type:p.type});
+  if(root.navigator.share&&root.navigator.canShare&&root.navigator.canShare({files:[file]})){
+   await root.navigator.share({files:[file],title:'DarkWall Studio',text:'Imagem exportada'});hideModal();pendingImageExport=null;msg('Imagem compartilhada ✓');return;
   }
-  var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},15000);
-  hideModal();msg('Arquivo gerado. Verifique os downloads do navegador.');
- }catch(e){msg('Não foi possível salvar: '+(e.message||'erro'));if(btn){btn.disabled=false;btn.textContent='Gerar imagem'}}
+  var url=URL.createObjectURL(p.blob),a=document.createElement('a');a.href=url;a.download=p.name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},15000);
+  hideModal();pendingImageExport=null;msg('Imagem enviada para os downloads do navegador ✓');
+ }catch(e){msg('Não foi possível salvar a imagem: '+(e.message||'erro'))}
+}
+async function applyImageExport(){
+ if(!pendingImageExport)return;var p=pendingImageExport;
+ try{
+  if(!(root.Capacitor&&typeof root.Capacitor.isNativePlatform==='function'&&root.Capacitor.isNativePlatform()))throw new Error('A aplicação direta como plano de fundo está disponível no aplicativo Android. No navegador, salve a imagem e defina-a pela galeria.');
+  await applyBlob(p.blob,p.name);hideModal();pendingImageExport=null;msg('Imagem enviada ao Android. Confirme a tela de aplicação do wallpaper.');
+ }catch(e){msg('Não foi possível aplicar como plano de fundo: '+(e.message||'erro'))}
 }
 async function projects(){
  try{S.doc.name=String($('[data-name]').value||'Meu projeto');await S.salvar();projectsCache=await S.listar()}catch(e){msg(e.message);return}
@@ -157,6 +171,8 @@ function click(e){
  if(d.filter){setFilter(d.filter);return}
  if(d.modalClose!==undefined){hideModal();return}
  if(d.modalExport!==undefined){exportNow();return}
+ if(d.imageSave!==undefined){saveImageExport();return}
+ if(d.imageWallpaper!==undefined){applyImageExport();return}
  if(d.cropApply!==undefined){var r=cropRect;if(r){S.crop(r.x,r.y,r.w,r.h);cropRect=null;tool='select';var bar=$('.cropbar');if(bar)bar.remove();hideModal();draw();panel()}return}
  if(d.bgApply!==undefined){S.doc.bg=$('[data-bg]').value;S.commit();hideModal();draw();return}
  if(d.docApply!==undefined){var w=clamp(+$('[data-doc-w]').value,100,5000),h=clamp(+$('[data-doc-h]').value,100,5000);S.doc.width=S.doc.w=w;S.doc.height=S.doc.h=h;S.commit();hideModal();draw();panel();return}
