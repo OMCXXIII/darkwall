@@ -116,7 +116,7 @@ async function action(a){
  if(a==='save'){try{S.doc.name=String($('[data-name]').value||'Meu projeto');await S.salvar();msg('Projeto salvo neste aparelho ✓')}catch(e){msg(e.message)}return}
  if(a==='projects')return projects();
  if(a==='export')return exportDialog();
- if(a==='apply-wallpaper'){try{var wb=await S.exportBlob({type:'image/png',scale:1});root.dispatchEvent(new CustomEvent('darkwall:studio-apply-wallpaper',{detail:{blob:wb,filename:String(S.doc.name||'DarkWall').replace(/[^\\w-]+/g,'_')+'.png'}}));msg('Imagem preparada. A aplicação direta depende da integração Android do aplicativo.')}catch(x){msg('Erro ao preparar wallpaper: '+x.message)}return}
+ if(a==='apply-wallpaper'){try{var wb=await S.exportBlob({type:'image/png',scale:1});root.dispatchEvent(new CustomEvent('darkwall:studio-apply-wallpaper',{detail:{blob:wb,filename:String(S.doc.name||'DarkWall').replace(/[^\w-]+/g,'_')+'.png'}}));msg('Imagem preparada. A aplicação direta depende da integração Android do aplicativo.')}catch(x){msg('Erro ao preparar wallpaper: '+x.message)}return}
  if(a==='fit'){draw();return}
  if(a==='crop'){tool=tool==='crop'?'select':'crop';cropRect=null;cropStart=null;app.querySelectorAll('[data-tool]').forEach(function(b){b.classList.toggle('active',b.dataset.tool===tool)});msg(tool==='crop'?'Arraste na imagem para selecionar o recorte':'Seleção normal');draw();if(tool==='crop')showCropBar();return}
  if(a==='rotate-left'||a==='rotate-right'){S.rotateCanvas(a==='rotate-left'?-90:90);draw();panel();return}
