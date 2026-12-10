@@ -91,7 +91,7 @@ async function addImage(file){
  var src=await new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=function(){no(new Error('Não foi possível ler a foto.'))};r.readAsDataURL(file)});
  var im=await load(src),key=uid('asset');doc.assets[key]=src;
  return addLayer('image',{src:key,label:file.name||'Foto',naturalWidth:im.width,naturalHeight:im.height,
- x:doc.width/2,y:doc.height/2,scale:Math.max(doc.width/im.width,doc.height/im.height),fit:'cover'});
+ x:doc.width/2,y:doc.height/2,scale:Math.min(doc.width/im.width,doc.height/im.height),fit:'contain'});
 }
 function getLayer(id){return doc&&doc.layers.find(function(l){return l.id===id})}
 function box(ctx,l){
@@ -128,10 +128,15 @@ function render(canvas,k,original){
 async function prepareAssets(){if(!doc)return;await Promise.all(Object.keys(doc.assets).map(function(k){return load(doc.assets[k])}))}
 function blobOf(c,type,q){return new Promise(function(ok,no){c.toBlob(function(b){b?ok(b):no(new Error('Falha ao criar imagem.'))},type,q)})}
 async function exportBlob(o){
- o=o||{};await prepareAssets();var k=clamp(Number(o.scale)||1,.1,3),c=document.createElement('canvas');render(c,k,false);
+ o=o||{};await prepareAssets();
+ var k=clamp(Number(o.scale)||1,.1,2),w=Math.max(1,Math.round(doc.width*k)),h=Math.max(1,Math.round(doc.height*k));
+ if(w>8192||h>8192||w*h>24000000)throw new Error('A resolução escolhida é muito pesada para este aparelho. Selecione a resolução original ou 75%.');
+ var c=document.createElement('canvas');render(c,k,false);
  var type=['image/png','image/jpeg','image/webp'].includes(o.type)?o.type:'image/png';
- if(type==='image/jpeg'&&o.background){var x=c.getContext('2d');x.globalCompositeOperation='destination-over';x.fillStyle=o.background;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-over'}
- return blobOf(c,type,clamp(Number(o.quality)||.92,.1,1));
+ try{
+  if(type==='image/jpeg'&&o.background){var x=c.getContext('2d');x.globalCompositeOperation='destination-over';x.fillStyle=o.background;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-over'}
+  return await blobOf(c,type,clamp(Number(o.quality)||.92,.1,1));
+ }finally{c.width=1;c.height=1}
 }
 async function save(){
  if(!doc)throw new Error('Não há projeto aberto.');doc.updatedAt=Date.now();doc.at=doc.updatedAt;
