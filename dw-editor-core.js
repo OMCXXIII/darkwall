@@ -91,7 +91,7 @@ async function addImage(file){
  var src=await new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=function(){no(new Error('Não foi possível ler a foto.'))};r.readAsDataURL(file)});
  var im=await load(src),key=uid('asset');doc.assets[key]=src;
  return addLayer('image',{src:key,label:file.name||'Foto',naturalWidth:im.width,naturalHeight:im.height,
- x:doc.width/2,y:doc.height/2,scale:Math.max(doc.width/im.width,doc.height/im.height),fit:'cover'});
+ x:doc.width/2,y:doc.height/2,scale:Math.min(doc.width/im.width,doc.height/im.height),fit:'contain'});
 }
 function getLayer(id){return doc&&doc.layers.find(function(l){return l.id===id})}
 function box(ctx,l){
@@ -105,7 +105,7 @@ function drawLayer(c,l,k,original){
  if(!l.visible||l.hide)return;var b=box(c,l);
  c.save();c.globalAlpha=clamp(Number(l.opacity==null?l.op:l.opacity)||0,0,100)/100;
  c.translate(l.x,l.y);c.rotate((Number(l.rot)||0)*Math.PI/180);c.scale((Number(l.scale)||1)*(l.flip||1),Number(l.scale)||1);
- if(!original)c.filter='brightness('+clamp(Number(l.brightness==null?l.bri:l.brightness)||100,0,250)+'%) contrast('+clamp(Number(l.contrast==null?l.con:l.contrast)||100,0,250)+'%) saturate('+clamp(Number(l.saturation==null?l.sat:l.saturation)||100,0,250)+'%) hue-rotate('+clamp(Number(l.hue)||0,-180,180)+'deg) blur('+clamp(Number(l.blur)||0,0,40)*k+'px)';
+ if(!original){var bright=Number(l.brightness==null?l.bri:l.brightness),contrast=Number(l.contrast==null?l.con:l.contrast),saturation=Number(l.saturation==null?l.sat:l.saturation),hue=Number(l.hue),blur=Number(l.blur);if(!Number.isFinite(bright))bright=100;if(!Number.isFinite(contrast))contrast=100;if(!Number.isFinite(saturation))saturation=100;if(!Number.isFinite(hue))hue=0;if(!Number.isFinite(blur))blur=0;c.filter='brightness('+clamp(bright,0,250)+'%) contrast('+clamp(contrast,0,250)+'%) saturate('+clamp(saturation,0,250)+'%) hue-rotate('+clamp(hue,-180,180)+'deg) blur('+clamp(blur,0,40)*k+'px)';}
  if(l.shadow){c.shadowColor='rgba(0,0,0,.75)';c.shadowBlur=l.shadow*k;c.shadowOffsetY=l.shadow*k*.35}
  c.fillStyle=l.color||'#fff';c.strokeStyle=l.stroke||'#fff';c.lineWidth=(Number(l.strokeWidth)||0)*2;
  if(l.type==='image'){var src=doc.assets[l.src],p=src&&cache.get(src),im=p&&p.value;if(im)c.drawImage(im,-b[0]/2,-b[1]/2,b[0],b[1])}
@@ -121,17 +121,22 @@ function drawLayer(c,l,k,original){
  if(vig&&!original){var g=c.createRadialGradient(doc.width/2,doc.height/2,doc.width*.2,doc.width/2,doc.height/2,doc.height*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,'+clamp(vig,0,100)/100+')');c.save();c.fillStyle=g;c.fillRect(0,0,doc.width,doc.height);c.restore()}
 }
 function render(canvas,k,original){
- if(!doc)blank();k=Number(k)||1;canvas.width=Math.max(1,Math.round(doc.width*k));canvas.height=Math.max(1,Math.round(doc.height*k));
+ if(!doc)blank();k=Number(k)||1;var targetW=Math.max(1,Math.round(doc.width*k)),targetH=Math.max(1,Math.round(doc.height*k));if(canvas.width!==targetW)canvas.width=targetW;if(canvas.height!==targetH)canvas.height=targetH;
  var c=canvas.getContext('2d');c.setTransform(k,0,0,k,0,0);c.fillStyle=doc.bg||'#08090d';c.fillRect(0,0,doc.width,doc.height);
  doc.layers.forEach(function(l){drawLayer(c,l,k,!!original)});return canvas;
 }
 async function prepareAssets(){if(!doc)return;await Promise.all(Object.keys(doc.assets).map(function(k){return load(doc.assets[k])}))}
 function blobOf(c,type,q){return new Promise(function(ok,no){c.toBlob(function(b){b?ok(b):no(new Error('Falha ao criar imagem.'))},type,q)})}
 async function exportBlob(o){
- o=o||{};await prepareAssets();var k=clamp(Number(o.scale)||1,.1,3),c=document.createElement('canvas');render(c,k,false);
+ o=o||{};await prepareAssets();
+ var k=clamp(Number(o.scale)||1,.1,2),w=Math.max(1,Math.round(doc.width*k)),h=Math.max(1,Math.round(doc.height*k));
+ if(w>8192||h>8192||w*h>24000000)throw new Error('A resolução escolhida é muito pesada para este aparelho. Selecione a resolução original ou 75%.');
+ var c=document.createElement('canvas');render(c,k,false);
  var type=['image/png','image/jpeg','image/webp'].includes(o.type)?o.type:'image/png';
- if(type==='image/jpeg'&&o.background){var x=c.getContext('2d');x.globalCompositeOperation='destination-over';x.fillStyle=o.background;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-over'}
- return blobOf(c,type,clamp(Number(o.quality)||.92,.1,1));
+ try{
+  if(type==='image/jpeg'&&o.background){var x=c.getContext('2d');x.globalCompositeOperation='destination-over';x.fillStyle=o.background;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='source-over'}
+  return await blobOf(c,type,clamp(Number(o.quality)||.92,.1,1));
+ }finally{c.width=1;c.height=1}
 }
 async function save(){
  if(!doc)throw new Error('Não há projeto aberto.');doc.updatedAt=Date.now();doc.at=doc.updatedAt;
