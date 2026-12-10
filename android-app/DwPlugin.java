@@ -51,33 +51,40 @@ public class DwPlugin extends Plugin {
 
         // O Studio trabalha com uma imagem Blob local. Aceita somente imagens raster
         // conhecidas em Data URL Base64, sem abrir acesso a esquemas arbitrários.
-        if (url != null && url.startsWith("data:image/")) {
+        if (url != null && (url.startsWith("data:image/") || url.startsWith("data:video/"))) {
             try {
                 String[] parts = url.split(",", 2);
-                if (parts.length != 2 ||
-                        !parts[0].matches("data:image/(png|jpeg|webp);base64")) {
-                    call.reject("Formato de imagem do Studio não suportado.");
+                if (parts.length != 2 || !parts[0].endsWith(";base64")) {
+                    call.reject("Formato do Studio inválido.");
+                    return;
+                }
+                boolean isImage = parts[0].matches("data:image/(png|jpeg|webp);base64");
+                boolean isMp4 = parts[0].matches("data:video/mp4;base64");
+                if (!isImage && !isMp4) {
+                    call.reject("O Studio aceita imagens PNG/JPEG/WebP e vídeos MP4 para wallpaper.");
                     return;
                 }
                 byte[] bytes = Base64.decode(parts[1], Base64.DEFAULT);
-                if (bytes.length == 0 || bytes.length > MAX_STUDIO_IMAGE_BYTES) {
-                    call.reject("A imagem precisa ter até 25 MB.");
+                int maxBytes = isImage ? MAX_STUDIO_IMAGE_BYTES : 90 * 1024 * 1024;
+                if (bytes.length == 0 || bytes.length > maxBytes) {
+                    call.reject(isImage ? "A imagem precisa ter até 25 MB." : "O vídeo precisa ter até 90 MB.");
                     return;
                 }
                 new Thread(() -> {
                     try {
-                        // Foto aplicada pelo Studio começa sempre estática.
-                        // O usuário poderá ativar profundidade separadamente depois.
-                        getContext().getSharedPreferences("dw", Context.MODE_PRIVATE)
-                                .edit().putBoolean("motion", false).apply();
-                        save(new ByteArrayInputStream(bytes), "image");
+                        if (isImage) {
+                            // Foto aplicada pelo Studio começa sempre estática.
+                            getContext().getSharedPreferences("dw", Context.MODE_PRIVATE)
+                                    .edit().putBoolean("motion", false).apply();
+                        }
+                        save(new ByteArrayInputStream(bytes), isImage ? "image" : "video");
                         call.resolve();
                     } catch (Exception e) {
-                        call.reject("Não foi possível aplicar a imagem: " + e.getMessage());
+                        call.reject("Não foi possível aplicar o arquivo: " + e.getMessage());
                     }
                 }).start();
             } catch (IllegalArgumentException e) {
-                call.reject("Imagem do Studio inválida.");
+                call.reject("Arquivo do Studio inválido.");
             }
             return;
         }
