@@ -45,12 +45,13 @@ jobs:
       - name: Identificar claramente o app de teste
         run: |
           python3 - <<'PY'
-          import re
           p = 'build-app/android/app/src/main/res/values/strings.xml'
           try:
               s = open(p, encoding='utf-8').read()
-              s, n = re.subn(r'(<string\\s+name="app_name">).*?(</string>)', r'\\1DarkWall Teste\\2', s, count=1)
-              if n:
+              start = s.find('<string name="app_name">')
+              if start >= 0:
+                  end = s.find('</string>', start)
+                  s = s[:start] + '<string name="app_name">DarkWall Teste</string>' + s[end + 9:]
                   open(p, 'w', encoding='utf-8').write(s)
           except FileNotFoundError:
               print('Arquivo de nome do app não encontrado; mantendo o nome gerado.')
