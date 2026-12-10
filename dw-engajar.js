@@ -57,7 +57,7 @@ function redes(){var w=cur,p=$('shp'),u=shareUrl(w),e=encodeURIComponent,msg='Ol
   ['Instagram Direct','#C13584','https://www.instagram.com/direct/inbox/',1],
   ['Facebook','#1877F2','https://www.facebook.com/sharer/sharer.php?u='+e(u)],
   ['TikTok mensagens','#222','https://www.tiktok.com/messages',1],
-  ['Pinterest','#BD081C','https://www.pinterest.com/pin/create/button/?url='+e(u)+'&description='+e(w.title)+(w.url?'&media='+e(new URL(w.url,location.href).href):'')]
+  ['Pinterest','#BD081C','https://www.pinterest.com/pin/create/button/?url='+e(u)+'&description='+e((w.seo&&w.seo.pin)||w.title)+(w.url?'&media='+e(new URL(w.url,location.href).href):'')]
  ].forEach(function(r){var a=document.createElement('a');a.target='_blank';a.rel='noopener';a.href=r[2];
   a.textContent=r[0]+(r[3]?' · cole o link':'');
   a.style.cssText='display:flex;align-items:center;justify-content:center;min-height:46px;padding:6px 10px;border-radius:12px;color:#fff;font-weight:600;text-align:center;text-decoration:none;background:'+r[1];
