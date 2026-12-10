@@ -643,7 +643,7 @@ async function cachePartnerCode(){try{if(!user||!sb)return;const r=await sb.from
 async function captureImageReferral(){
  try{
   const q=new URLSearchParams(location.search),code=(q.get('imgref')||'').trim().toUpperCase(),m=location.hash.match(/^#img=(.+)$/);
-  if(!/^DW[A-Z2-9]{5}$/.test(code)||!m||!sb)return;
+  if(!/^DW[A-Z0-9]{5,12}$/.test(code)||!m||!sb)return;
   const wid=decodeURIComponent(m[1]);
   let v=localStorage.getItem('dw_share_visitor');if(!v){v=crypto.randomUUID();localStorage.setItem('dw_share_visitor',v)}
   const old=JSON.parse(localStorage.getItem('dw_share_token_active')||'null');
