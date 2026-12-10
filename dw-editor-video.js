@@ -11,7 +11,7 @@ function cleanup(){if(raf)cancelAnimationFrame(raf);raf=0;if(video){try{video.pa
 function build(){
  if(opened)return;opened=true;
  overlay=document.createElement('div');overlay.id='dw-video-studio';
- overlay.innerHTML='<style>
+ overlay.innerHTML=`<style>
 #dw-video-studio{position:fixed;inset:0;z-index:10020;background:#0b0e14;color:#f5f7fa;font:14px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;--a:#36d6e7;--line:#303846;--panel:#171d27;--mut:#9aa5b4}
 #dw-video-studio *{box-sizing:border-box}#dw-video-studio button,#dw-video-studio select,#dw-video-studio input{font:inherit}
 #dw-video-studio button,#dw-video-studio select{background:#202936;color:#fff;border:1px solid #3b4656;border-radius:11px;padding:10px 13px}
