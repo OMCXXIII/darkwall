@@ -33,14 +33,13 @@ jobs:
       - name: Separar o app de teste do app oficial
         run: |
           python3 - <<'PY'
-          import re
           p = 'build-app/android/app/build.gradle'
           s = open(p, encoding='utf-8').read()
           if 'applicationIdSuffix' not in s:
-              match = re.search(r'(?m)^(\\s*)defaultConfig\\s*\\{', s)
-              if not match:
+              key = 'defaultConfig {'
+              if key not in s:
                   raise SystemExit('Bloco defaultConfig não encontrado no Gradle.')
-              s = s[:match.end()] + '\\n' + match.group(1) + '    applicationIdSuffix ".preview"' + s[match.end():]
+              s = s.replace(key, key + '\\n        applicationIdSuffix ".preview"', 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
       - name: Compilar APK de teste
