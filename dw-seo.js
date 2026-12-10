@@ -1,0 +1,27 @@
+/* DarkWall · SEO individual (w.seo) + eventos GA4. Carregar por último. */
+(function(){
+if([typeof mgRefresh,typeof commit,typeof loadFresh,typeof bump].indexOf('undefined')>-1)return;
+var F=[['h1','Título editorial'],['text','Descrição editorial',1],['kw','Palavra-chave principal'],['kw2','Palavras-chave secundárias'],['title','Título SEO (vazio = automático)'],['meta','Meta description',1],['slug','Slug personalizado'],['alt','Texto ALT (descreva a imagem)'],['social','Descrição social'],['og','Imagem Open Graph (https://)'],['pin','Texto para Pinterest',1],['cat','Categoria principal'],['sub','Subcategorias'],['tags','Tags'],['res','Resolução'],['fmt','Formato'],['canonical','URL canonical']];
+function abrir(id){var w=items.find(function(x){return x.id===id});if(!w)return;var s=w.seo||{},d=document.createElement('div');
+ d.style.cssText='position:fixed;inset:0;z-index:9999;overflow:auto;background:#000c;padding:16px';
+ d.innerHTML='<div class="panel" style="max-width:620px;margin:auto"><b>🔎 SEO e publicação individual · '+esc(w.title)+'</b>'+F.map(function(f){var v=esc(s[f[0]]||''),a=' data-k="'+f[0]+'" style="width:100%;box-sizing:border-box"';return '<label style="display:block;margin-top:8px">'+f[1]+(f[2]?'<textarea rows="3"'+a+'>'+v+'</textarea>':'<input'+a+' value="'+v+'">')+'</label>'}).join('')
+ +'<p><label><input type="checkbox" data-ni'+(s.noindex?' checked':'')+'> Não indexar no Google</label></p><button class="btn gold" data-ok>Salvar SEO</button> <button class="btn" data-x>Fechar</button> <span class="sub" role="status"></span></div>';
+ document.body.appendChild(d);
+ d.querySelector('[data-x]').onclick=function(){d.remove()};
+ d.querySelector('[data-ok]').onclick=async function(){var m=d.querySelector('[role=status]'),n={};
+  d.querySelectorAll('[data-k]').forEach(function(i){var v=i.value.trim();if(v)n[i.dataset.k]=v});if(d.querySelector('[data-ni]').checked)n.noindex=true;
+  m.textContent='Salvando…';try{await loadFresh();var x=items.find(function(i){return i.id===id});if(!x)throw {message:'Wallpaper não encontrado'};
+   if(n.slug&&items.some(function(i){return i.id!==id&&i.seo&&i.seo.slug===n.slug}))throw {message:'Slug já usado em outra imagem'};
+   x.seo=n;await commit();m.textContent='✓ Salvo. A página é atualizada na próxima execução do Actions.'}catch(e){m.textContent='Erro: '+(e.message||e)}}}
+var _mg=mgRefresh;mgRefresh=function(){_mg.apply(this,arguments);document.querySelectorAll('#mgl [data-a="edit"]').forEach(function(b){if(b.parentNode.querySelector('[data-seo]'))return;var n=document.createElement('button');n.className='btn';n.type='button';n.dataset.seo=b.dataset.id;n.textContent='🔎 SEO';b.insertAdjacentElement('afterend',n)})};
+
+/* GA4: só dispara se GA_ID estiver preenchido (admin não carrega o gtag) */
+function ev(n,p){if(window.gtag)gtag('event',n,p||{})}
+function it(w){return {items:[{item_id:w.id,item_name:w.title}]}}
+var _o=open;open=function(id){var r=_o.apply(this,arguments),w=all().find(function(x){return x.id===id});if(w)ev('view_wallpaper',it(w));return r};
+var _b=bump;bump=function(w,k,n){var r=_b.apply(this,arguments),e={downloads:'download_wallpaper',shares:'share_wallpaper'}[k];if(e&&w)ev(e,it(w));return r};
+var _by=buyOpen;buyOpen=function(w){if(w)ev('begin_checkout',Object.assign({currency:'BRL',value:+price(w)},it(w)));return _by.apply(this,arguments)};
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-seo],[data-pk]');if(!t)return;
+ if(t.dataset.seo)return abrir(t.dataset.seo);ev('select_package',{item_list_id:t.dataset.pk})},true);
+if(tab==='adm')render();
+})();
