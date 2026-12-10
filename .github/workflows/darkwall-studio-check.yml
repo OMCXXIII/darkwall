@@ -1,0 +1,45 @@
+name: DarkWall Studio checks
+on:
+  push:
+    branches:
+      - feature/darkwall-studio-complete
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verificar sintaxe dos módulos do Studio
+        run: |
+          node --check dw-editor-core.js
+          node --check dw-editor.js
+      - name: Verificar sintaxe dos scripts JavaScript embutidos no index.html
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const os = require('node:os');
+          const path = require('node:path');
+          const { spawnSync } = require('node:child_process');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darkwall-inline-'));
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+            .filter((m) => !/\bsrc\s*=/.test(m[1]) && !/\btype\s*=\s*["'](?:application\/json|importmap)["']/i.test(m[1]))
+            .map((m) => m[2])
+            .filter((s) => s.trim());
+          if (!scripts.length) throw new Error('Nenhum script inline encontrado para verificar.');
+          for (let i = 0; i < scripts.length; i++) {
+            const file = path.join(dir, 'inline-' + i + '.js');
+            fs.writeFileSync(file, scripts[i]);
+            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (result.status !== 0) {
+              process.stderr.write('Falha no script inline #' + (i + 1) + '\\n' + result.stderr);
+              process.exit(result.status || 1);
+            }
+          }
+          console.log('Sintaxe verificada em ' + scripts.length + ' script(s) inline.');
+          NODE

@@ -1,0 +1,66 @@
+name: DarkWall Studio Android preview
+on:
+  push:
+    branches:
+      - feature/darkwall-studio-complete
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar versão de teste do site
+        uses: actions/checkout@v4
+      - name: Baixar fontes Android existentes
+        uses: actions/checkout@v4
+        with:
+          ref: feature/studio-wallpaper-bridge
+          path: android-native
+      - name: Preparar projeto Android sem alterar a versão oficial
+        run: |
+          rm -rf android-app
+          cp -R android-native/android-app ./android-app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Montar app de teste
+        run: bash android-app/montar.sh
+      - name: Separar o app de teste do app oficial
+        run: |
+          python3 - <<'PY'
+          p = 'build-app/android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          if 'applicationIdSuffix' not in s:
+              key = 'defaultConfig {'
+              if key not in s:
+                  raise SystemExit('Bloco defaultConfig não encontrado no Gradle.')
+              s = s.replace(key, key + chr(10) + '        applicationIdSuffix ".preview"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+      - name: Identificar claramente o app de teste
+        run: |
+          python3 - <<'PY'
+          p = 'build-app/android/app/src/main/res/values/strings.xml'
+          try:
+              s = open(p, encoding='utf-8').read()
+              start = s.find('<string name="app_name">')
+              if start >= 0:
+                  end = s.find('</string>', start)
+                  s = s[:start] + '<string name="app_name">DarkWall Teste</string>' + s[end + 9:]
+                  open(p, 'w', encoding='utf-8').write(s)
+          except FileNotFoundError:
+              print('Arquivo de nome do app não encontrado; mantendo o nome gerado.')
+          PY
+      - name: Compilar APK de teste
+        run: cd build-app/android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darkwall-studio-preview-apk
+          path: build-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
