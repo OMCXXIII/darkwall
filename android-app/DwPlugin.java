@@ -66,6 +66,10 @@ public class DwPlugin extends Plugin {
                 }
                 new Thread(() -> {
                     try {
+                        // Foto aplicada pelo Studio começa sempre estática.
+                        // O usuário poderá ativar profundidade separadamente depois.
+                        getContext().getSharedPreferences("dw", Context.MODE_PRIVATE)
+                                .edit().putBoolean("motion", false).apply();
                         save(new ByteArrayInputStream(bytes), "image");
                         call.resolve();
                     } catch (Exception e) {
