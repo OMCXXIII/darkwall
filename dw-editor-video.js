@@ -42,5 +42,6 @@ async function exportVideo(){
   paint();recorder.start(250);await video.play();say('Exportando o trecho…');var endAt=r.end;var stopCheck=function(){if(!busy)return;if((video.currentTime>=endAt||video.ended)&&repeatLeft<=1){video.pause();if(recorder&&recorder.state!=='inactive')recorder.stop();return}setTimeout(stopCheck,80)};stopCheck();
  }catch(e){busy=false;$('[data-vexport]').disabled=false;say('Não foi possível exportar: '+(e.message||'erro do aparelho'));if(recorder&&recorder.state!=='inactive')recorder.stop()}
 }
-root.addEventListener('darkwall:studio-video',build);\nroot.DWVideoEditor={open:build,close:cleanup};
+root.addEventListener('darkwall:studio-video',build);
+root.DWVideoEditor={open:build,close:cleanup};
 })(window);
