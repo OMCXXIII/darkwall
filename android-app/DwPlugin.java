@@ -6,10 +6,12 @@ import android.content.ContentValues;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.Plugin;
@@ -143,6 +145,63 @@ public class DwPlugin extends Plugin {
         i.addCategory(Intent.CATEGORY_OPENABLE);
         i.setType("image/*");
         startActivityForResult(call, i, "picked");
+    }
+
+    @PluginMethod
+    public void pickVideo(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("video/*");
+        startActivityForResult(call, i, "pickedVideo");
+    }
+
+    @ActivityCallback
+    private void pickedVideo(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Intent data = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
+            JSObject cancelled = new JSObject();
+            cancelled.put("cancelled", true);
+            call.resolve(cancelled);
+            return;
+        }
+        Uri uri = data.getData();
+        new Thread(() -> {
+            File copy = null;
+            try {
+                String name = uri.getLastPathSegment();
+                try (Cursor cursor = getContext().getContentResolver().query(uri, null, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        if (column >= 0) name = cursor.getString(column);
+                    }
+                }
+                String mime = getContext().getContentResolver().getType(uri);
+                if (mime == null || !mime.startsWith("video/")) mime = "video/mp4";
+                copy = new File(getContext().getCacheDir(), "dw-video-" + System.currentTimeMillis() + ".mp4");
+                try (InputStream in = getContext().getContentResolver().openInputStream(uri);
+                     OutputStream out = new FileOutputStream(copy)) {
+                    if (in == null) throw new Exception("Não foi possível ler o vídeo selecionado.");
+                    byte[] buffer = new byte[16384];
+                    long total = 0;
+                    int n;
+                    while ((n = in.read(buffer)) > 0) {
+                        total += n;
+                        if (total > 500L * 1024L * 1024L) throw new Exception("Vídeo ultrapassa 500 MB.");
+                        out.write(buffer, 0, n);
+                    }
+                }
+                JSObject picked = new JSObject();
+                picked.put("path", copy.getAbsolutePath());
+                picked.put("name", name == null ? "video.mp4" : name);
+                picked.put("mimeType", mime);
+                picked.put("size", copy.length());
+                call.resolve(picked);
+            } catch (Exception e) {
+                if (copy != null) copy.delete();
+                call.reject("Não foi possível importar o vídeo: " + e.getMessage());
+            }
+        }).start();
     }
 
     @ActivityCallback
