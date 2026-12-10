@@ -135,6 +135,7 @@ async function exportBlob(o){
 }
 async function save(){
  if(!doc)throw new Error('Não há projeto aberto.');doc.updatedAt=Date.now();doc.at=doc.updatedAt;
+ try{var thumb=document.createElement('canvas');render(thumb,.1,false);doc.thumbnail=thumb.toDataURL('image/jpeg',.58)}catch(e){}
  await request('readwrite',function(os){return os.put(clone(doc))});dirty=false;signal('saved',{id:doc.id,name:doc.name});return doc.id;
 }
 async function list(){var a=await request('readonly',function(os){return os.getAll()});return(a||[]).map(normalize).sort(function(x,y){return(y.updatedAt||y.at||0)-(x.updatedAt||x.at||0)})}
