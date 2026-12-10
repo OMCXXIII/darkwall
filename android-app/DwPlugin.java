@@ -98,6 +98,66 @@ public class DwPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void pickVideo(PluginCall call) {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("video/*");
+        startActivityForResult(call, intent, "videoPicked");
+    }
+
+    @ActivityCallback
+    private void videoPicked(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        Intent data = result.getData();
+        if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
+            JSObject cancelled = new JSObject();
+            cancelled.put("cancelled", true);
+            call.resolve(cancelled);
+            return;
+        }
+        Uri uri = data.getData();
+        new Thread(() -> {
+            File temp = null;
+            try {
+                String name = "video-" + System.currentTimeMillis() + ".mp4";
+                String mime = getContext().getContentResolver().getType(uri);
+                try (android.database.Cursor cursor = getContext().getContentResolver().query(
+                        uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME},
+                        null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        int index = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                        if (index >= 0 && cursor.getString(index) != null) name = cursor.getString(index);
+                    }
+                }
+                String ext = name.contains(".") ? name.substring(name.lastIndexOf('.')) : ".mp4";
+                String safe = "dw_studio_video_" + System.currentTimeMillis() + ext.replaceAll("[^a-zA-Z0-9.]", "");
+                temp = new File(getContext().getCacheDir(), safe);
+                long total = 0;
+                try (InputStream in = getContext().getContentResolver().openInputStream(uri);
+                     OutputStream out = new FileOutputStream(temp)) {
+                    if (in == null) throw new Exception("Não foi possível ler o vídeo selecionado.");
+                    byte[] buffer = new byte[65536];
+                    int count;
+                    while ((count = in.read(buffer)) > 0) {
+                        total += count;
+                        if (total > 500L * 1024L * 1024L) throw new Exception("O vídeo ultrapassa 500 MB.");
+                        out.write(buffer, 0, count);
+                    }
+                }
+                JSObject picked = new JSObject();
+                picked.put("path", temp.getAbsolutePath());
+                picked.put("name", name);
+                picked.put("size", temp.length());
+                picked.put("mimeType", mime == null ? "video/mp4" : mime);
+                call.resolve(picked);
+            } catch (Exception e) {
+                if (temp != null && temp.exists()) temp.delete();
+                call.reject("Não foi possível abrir o vídeo: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    @PluginMethod
     public void saveMedia(PluginCall call) {
         String data = call.getString("data");
         String fileName = call.getString("fileName", "DarkWall-export");
