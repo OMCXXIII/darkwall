@@ -106,7 +106,7 @@ async function exportVideo(){
   recorder.onerror=function(){say('Falha durante a gravação. Tente um trecho menor.');busy=false;$('[data-vexport]').disabled=false};
   recorder.onstop=function(){
    var blob=new Blob(chunks,{type:mime}),ext=mime.indexOf('video/mp4')===0?'mp4':'webm';
-   var base=String(file.name||'darkwall-video').replace(/\\.[^.]+$/,'')||'darkwall-video';
+   var originalName=String(file.name||'darkwall-video'),dot=originalName.lastIndexOf('.'),base=(dot>0?originalName.slice(0,dot):originalName)||'darkwall-video';
    var outputName=base+'-editado.'+ext;
    stream.getTracks().forEach(function(t){t.stop()});if(audioStream)audioStream.getTracks().forEach(function(t){t.stop()});
    canvas.width=canvas.height=1;video.pause();busy=false;$('[data-vexport]').disabled=false;
