@@ -1,0 +1,52 @@
+name: DarkWall Studio Android preview
+on:
+  push:
+    branches:
+      - feature/darkwall-studio-complete
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar versão de teste do site
+        uses: actions/checkout@v4
+      - name: Baixar fontes Android existentes
+        uses: actions/checkout@v4
+        with:
+          ref: app-android
+          path: android-native
+      - name: Preparar projeto Android sem alterar a versão oficial
+        run: |
+          rm -rf android-app
+          cp -R android-native/android-app ./android-app
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Montar app de teste
+        run: bash android-app/montar.sh
+      - name: Separar o app de teste do app oficial
+        run: |
+          python3 - <<'PY'
+          import re
+          p = 'build-app/android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          if 'applicationIdSuffix' not in s:
+              s, n = re.subn(r'(applicationId\\s+[\'"][^\'"]+[\'"])', r'\\1\\n        applicationIdSuffix ".preview"', s, count=1)
+              if n != 1:
+                  raise SystemExit('Não foi possível separar o identificador do app de teste.')
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+      - name: Compilar APK de teste
+        run: cd build-app/android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: darkwall-studio-preview-apk
+          path: build-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
