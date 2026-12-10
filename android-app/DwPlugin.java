@@ -2,6 +2,11 @@ package br.darkwall.app;
 
 import android.app.Activity;
 import android.app.WallpaperManager;
+import android.content.ContentValues;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -15,6 +20,7 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
@@ -40,20 +46,86 @@ public class DwPlugin extends Plugin {
     public void apply(PluginCall call) {
         String url = call.getString("url");
         String type = call.getString("type", "mp4");
-        if (url == null || !url.startsWith("https://")) {
-            call.reject("Link inválido (precisa ser https).");
+        boolean localMp4 = url != null && url.startsWith("data:video/mp4;base64,");
+        if (url == null || (!url.startsWith("https://") && !localMp4)) {
+            call.reject("Link inválido. Use HTTPS ou um MP4 exportado pelo DarkWall Studio.");
             return;
         }
         new Thread(() -> {
             try {
-                HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-                con.setConnectTimeout(20000);
-                con.setReadTimeout(30000);
-                if (con.getResponseCode() != 200) throw new Exception("HTTP " + con.getResponseCode());
-                save(con.getInputStream(), type);
+                if (localMp4) {
+                    String encoded = url.substring("data:video/mp4;base64,".length());
+                    if (encoded.length() > 56_000_000) throw new Exception("Vídeo muito grande para aplicar no aparelho (máximo 40 MB).");
+                    byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+                    if (bytes.length == 0 || bytes.length > 40 * 1024 * 1024) throw new Exception("Vídeo muito grande ou inválido (máximo 40 MB).");
+                    save(new ByteArrayInputStream(bytes), "mp4");
+                } else {
+                    HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+                    con.setConnectTimeout(20000);
+                    con.setReadTimeout(30000);
+                    if (con.getResponseCode() != 200) throw new Exception("HTTP " + con.getResponseCode());
+                    save(con.getInputStream(), type);
+                }
                 call.resolve();
             } catch (Exception e) {
                 call.reject("Não foi possível aplicar: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void saveMedia(PluginCall call) {
+        String data = call.getString("data");
+        String name = call.getString("fileName", "darkwall-export.mp4");
+        String mime = call.getString("mimeType", "video/mp4");
+        if (data == null || !data.startsWith("data:") || !data.contains(";base64,")) {
+            call.reject("Arquivo inválido.");
+            return;
+        }
+        if (!("video/mp4".equals(mime) || "video/webm".equals(mime) || "image/png".equals(mime))) {
+            call.reject("Formato não permitido.");
+            return;
+        }
+        String encoded = data.substring(data.indexOf(",") + 1);
+        if (encoded.length() > 56_000_000) {
+            call.reject("Arquivo muito grande para salvar pelo aplicativo (máximo 40 MB).");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                byte[] bytes = Base64.decode(encoded, Base64.DEFAULT);
+                if (bytes.length == 0 || bytes.length > 40 * 1024 * 1024) throw new Exception("Arquivo muito grande ou inválido (máximo 40 MB).");
+                String safeName = name.replaceAll("[^A-Za-z0-9._-]", "_");
+                if (safeName.isEmpty()) safeName = "darkwall-export";
+                JSObject result = new JSObject();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DarkWall Studio");
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    android.net.Uri uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) throw new Exception("Não foi possível criar o arquivo em Downloads.");
+                    try (OutputStream out = getContext().getContentResolver().openOutputStream(uri)) {
+                        if (out == null) throw new Exception("Não foi possível gravar o arquivo.");
+                        out.write(bytes);
+                    }
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    getContext().getContentResolver().update(uri, done, null, null);
+                    result.put("uri", uri.toString());
+                } else {
+                    File base = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (base == null) throw new Exception("Pasta de downloads indisponível.");
+                    File dir = new File(base, "DarkWall Studio");
+                    if (!dir.exists() && !dir.mkdirs()) throw new Exception("Não foi possível criar a pasta.");
+                    File target = new File(dir, safeName);
+                    try (OutputStream out = new FileOutputStream(target)) { out.write(bytes); }
+                    result.put("path", target.getAbsolutePath());
+                }
+                call.resolve(result);
+            } catch (Exception e) {
+                call.reject("Não foi possível salvar o arquivo: " + e.getMessage());
             }
         }).start();
     }
