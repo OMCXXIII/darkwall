@@ -116,7 +116,7 @@ async function action(a){
  if(a==='save'){try{S.doc.name=String($('[data-name]').value||'Meu projeto');await S.salvar();msg('Projeto salvo neste aparelho ✓')}catch(e){msg(e.message)}return}
  if(a==='projects')return projects();
  if(a==='export')return exportDialog();
- if(a==='apply-wallpaper'){try{var wb=await S.exportBlob({type:'image/png',scale:1});root.dispatchEvent(new CustomEvent('darkwall:studio-apply-wallpaper',{detail:{blob:wb,filename:String(S.doc.name||'DarkWall').replace(/[^\w-]+/g,'_')+'.png'}}));msg('Imagem preparada. A aplicação direta depende da integração Android do aplicativo.')}catch(x){msg('Erro ao preparar wallpaper: '+x.message)}return}
+ if(a==='apply-wallpaper'){try{var wb=await S.exportBlob({type:'image/png',scale:1}),wn=String(S.doc.name||'DarkWall').replace(/[^\w-]+/g,'_')+'.png';await applyBlob(wb,wn);msg(root.Capacitor&&root.Capacitor.isNativePlatform&&root.Capacitor.isNativePlatform()?'Imagem enviada ao Android. Escolha onde aplicar na tela que abriu.':'Imagem baixada. Agora escolha “Definir como papel de parede” na galeria.')}catch(x){msg('Não foi possível aplicar: '+(x.message||'erro'))}return}
  if(a==='fit'){draw();return}
  if(a==='crop'){tool=tool==='crop'?'select':'crop';cropRect=null;cropStart=null;app.querySelectorAll('[data-tool]').forEach(function(b){b.classList.toggle('active',b.dataset.tool===tool)});msg(tool==='crop'?'Arraste na imagem para selecionar o recorte':'Seleção normal');draw();if(tool==='crop')showCropBar();return}
  if(a==='rotate-left'||a==='rotate-right'){S.rotateCanvas(a==='rotate-left'?-90:90);draw();panel();return}
@@ -165,8 +165,20 @@ function keys(e){
  if(!editing&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();action('delete');return}
  if((e.ctrlKey||e.metaKey)&&!editing){if(e.key.toLowerCase()==='z'){e.preventDefault();action(e.shiftKey?'redo':'undo')}if(e.key.toLowerCase()==='y'){e.preventDefault();action('redo')}if(e.key.toLowerCase()==='s'){e.preventDefault();action('save')}}
 }
-function setupNativeBridge(){root.addEventListener('darkwall:studio-apply-wallpaper',function(e){var blob=e.detail&&e.detail.blob;if(blob)root.dispatchEvent(new CustomEvent('darkwall:studio-export',{detail:{blob:blob,applyAsWallpaper:true}}))})}
+async function applyBlob(blob,filename){
+ if(root.Capacitor&&typeof root.Capacitor.isNativePlatform==='function'&&root.Capacitor.isNativePlatform()){
+  var C=root.Capacitor,P=(C.Plugins&&C.Plugins.DwWallpaper)||(C.registerPlugin&&C.registerPlugin('DwWallpaper'));
+  if(!P||typeof P.apply!=='function')throw new Error('Integração Android indisponível nesta versão do aplicativo.');
+  if(blob.size>25*1024*1024)throw new Error('A imagem ficou maior que 25 MB. Exporte em resolução menor.');
+  var dataUrl=await new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=function(){no(new Error('Não foi possível preparar a imagem para o Android.'))};r.readAsDataURL(blob)});
+  await P.apply({url:dataUrl,type:'image'});
+  return true;
+ }
+ var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename||'DarkWall.png';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},10000);
+ return false;
+}
+function setupNativeBridge(){root.addEventListener('darkwall:studio-apply-wallpaper',function(e){var d=e.detail||{},blob=d.blob;if(blob)applyBlob(blob,d.filename).catch(function(x){msg('Não foi possível aplicar: '+(x.message||'erro'))})})}
 setupNativeBridge();
 var launch=document.createElement('button');launch.type='button';launch.textContent='✨ Studio';launch.setAttribute('aria-label','Abrir DarkWall Studio');launch.style.cssText='position:fixed;left:14px;bottom:84px;z-index:45;padding:11px 17px;border:1px solid #36d6e7;border-radius:99px;background:#36d6e7;color:#071317;font-weight:800;box-shadow:0 8px 28px #0008;cursor:pointer';launch.addEventListener('click',open);document.body.appendChild(launch);
-root.DarkWallStudio={open:open,close:close,export:exportDialog,applyWallpaper:async function(){try{var b=await S.exportBlob({type:'image/png',scale:1});root.dispatchEvent(new CustomEvent('darkwall:studio-apply-wallpaper',{detail:{blob:b,filename:String(S.doc.name||'DarkWall').replace(/[^\w-]+/g,'_')+'.png'}}));msg('Imagem preparada. A aplicação direta depende do conector Android do aplicativo.');return b}catch(e){msg(e.message);throw e}}};
+root.DarkWallStudio={open:open,close:close,export:exportDialog,applyWallpaper:async function(){try{var b=await S.exportBlob({type:'image/png',scale:1}),n=String(S.doc.name||'DarkWall').replace(/[^\w-]+/g,'_')+'.png';await applyBlob(b,n);msg('Imagem preparada para aplicar.');return b}catch(e){msg(e.message);throw e}}};
 })(window);
