@@ -42,7 +42,7 @@ function draw(){
  if(!app||!app.classList.contains('on')||!S.doc)return;
  previewScale=fitScale();if(!isFinite(previewScale)||previewScale<=0)previewScale=.2;
  S.render(canvas,previewScale,original);canvas.style.width=Math.round(S.doc.width*previewScale)+'px';canvas.style.height=Math.round(S.doc.height*previewScale)+'px';
- var l=layer();if(l&&tool==='select'&&!l.hide){var c=canvas.getContext('2d'),b=S.box(c,l),w=b[0],h=b[1];c.save();c.setTransform(previewScale,0,0,previewScale,0,0);c.translate(l.x,l.y);c.rotate((l.rot||0)*Math.PI/180);c.strokeStyle='#36d6e7';c.lineWidth=3/previewScale;c.setLineDash([9/previewScale,6/previewScale]);c.strokeRect(-w/2,-h/2,w,h);c.setLineDash([]);var hs=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]];c.fillStyle='#fff';c.strokeStyle='#087d8a';c.lineWidth=2/previewScale;hs.forEach(function(p){c.beginPath();c.arc(p[0],p[1],7/previewScale,0,Math.PI*2);c.fill();c.stroke()});c.beginPath();c.moveTo(0,-h/2);c.lineTo(0,-h/2-34/previewScale);c.stroke();c.beginPath();c.arc(0,-h/2-34/previewScale,6/previewScale,0,Math.PI*2);c.fill();c.stroke();c.restore()}
+ var l=layer();if(l&&tool==='select'&&!l.hide){var c=canvas.getContext('2d'),b=S.box(c,l),w=b[0]*(l.scale||1),h=b[1]*(l.scale||1);c.save();c.setTransform(previewScale,0,0,previewScale,0,0);c.translate(l.x,l.y);c.rotate((l.rot||0)*Math.PI/180);c.strokeStyle='#36d6e7';c.lineWidth=3/previewScale;c.setLineDash([9/previewScale,6/previewScale]);c.strokeRect(-w/2,-h/2,w,h);c.setLineDash([]);var hs=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]];c.fillStyle='#fff';c.strokeStyle='#087d8a';c.lineWidth=2/previewScale;hs.forEach(function(p){c.beginPath();c.arc(p[0],p[1],7/previewScale,0,Math.PI*2);c.fill();c.stroke()});c.beginPath();c.moveTo(0,-h/2);c.lineTo(0,-h/2-34/previewScale);c.stroke();c.beginPath();c.arc(0,-h/2-34/previewScale,6/previewScale,0,Math.PI*2);c.fill();c.stroke();c.restore()}
  if(tool==='crop'&&cropRect){var c2=canvas.getContext('2d');c2.save();c2.setTransform(previewScale,0,0,previewScale,0,0);c2.strokeStyle='#fff';c2.lineWidth=4/previewScale;c2.setLineDash([12/previewScale,7/previewScale]);c2.strokeRect(cropRect.x,cropRect.y,cropRect.w,cropRect.h);c2.restore()}
  syncHistory();
 }
@@ -99,7 +99,7 @@ async function projects(){
  try{projectsCache=await S.listar()}catch(e){msg(e.message);return}
  var h='<h2>Meus projetos salvos neste aparelho</h2><p class="hint">Os projetos ficam no armazenamento local deste navegador ou dispositivo.</p>';
  if(!projectsCache.length)h+='<p class="hint">Nenhum projeto salvo ainda. Use Salvar para guardar seu trabalho.</p>';
- h+=projectsCache.map(function(p){return '<div class="project"><div class="thumb"></div><div class="meta"><b>'+esc(p.name)+'</b><span class="hint">'+new Date(p.updatedAt||p.at||Date.now()).toLocaleString('pt-BR')+' · '+p.width+'×'+p.height+'</span></div><button data-project-open="'+p.id+'">Abrir</button><button data-project-delete="'+p.id+'">Excluir</button></div>'}).join('');
+ h+=projectsCache.map(function(p){return '<div class="project"><img class="thumb" src="'+(p.thumbnail||'')+'" alt="Prévia do projeto"><div class="meta"><b>'+esc(p.name)+'</b><span class="hint">'+new Date(p.updatedAt||p.at||Date.now()).toLocaleString('pt-BR')+' · '+p.width+'×'+p.height+'</span></div><button data-project-open="'+p.id+'">Abrir</button><button data-project-delete="'+p.id+'">Excluir</button></div>'}).join('');
  h+='<div class="row" style="margin-top:14px"><button data-modal-close>Fechar</button><button data-project-new class="primary">Novo projeto</button></div>';showModal(h)
 }
 function cropDialog(){if(!cropRect||cropRect.w<10||cropRect.h<10){msg('Arraste na imagem para marcar a área do recorte.');return}showModal('<h2>Confirmar recorte</h2><p>Nova área: '+Math.round(cropRect.w)+' × '+Math.round(cropRect.h)+' px.</p><p class="hint">O recorte pode ser desfeito.</p><div class="row"><button data-modal-close>Cancelar</button><button data-crop-apply class="primary">Aplicar recorte</button></div>')}
@@ -116,6 +116,7 @@ async function action(a){
  if(a==='save'){try{S.doc.name=String($('[data-name]').value||'Meu projeto');await S.salvar();msg('Projeto salvo neste aparelho ✓')}catch(e){msg(e.message)}return}
  if(a==='projects')return projects();
  if(a==='export')return exportDialog();
+ if(a==='apply-wallpaper'){try{var wb=await S.exportBlob({type:'image/png',scale:1});root.dispatchEvent(new CustomEvent('darkwall:studio-apply-wallpaper',{detail:{blob:wb,filename:String(S.doc.name||'DarkWall').replace(/[^\\w-]+/g,'_')+'.png'}}));msg('Imagem preparada. A aplicação direta depende da integração Android do aplicativo.')}catch(x){msg('Erro ao preparar wallpaper: '+x.message)}return}
  if(a==='fit'){draw();return}
  if(a==='crop'){tool=tool==='crop'?'select':'crop';cropRect=null;cropStart=null;app.querySelectorAll('[data-tool]').forEach(function(b){b.classList.toggle('active',b.dataset.tool===tool)});msg(tool==='crop'?'Arraste na imagem para selecionar o recorte':'Seleção normal');draw();if(tool==='crop')showCropBar();return}
  if(a==='rotate-left'||a==='rotate-right'){S.rotateCanvas(a==='rotate-left'?-90:90);draw();panel();return}
