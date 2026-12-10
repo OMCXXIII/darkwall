@@ -129,8 +129,10 @@ out = out.replace(/<meta property="og:(title|description)"[^>]*>/g, '');
 out = out.replace('</head>', () => block + '</head>');
 
 const OLD = "const shareUrl=w=>location.origin+location.pathname+'#img='+encodeURIComponent(w.id);";
-const NEW = "const shareUrl=w=>location.origin+location.pathname.replace(/[^/]*$/,'')+'i/'+encodeURIComponent(w.id)+'.html';";
+const CURRENT = "const shareUrl=w=>location.origin+location.pathname.replace(/[^/]*$/,'')+'i/'+encodeURIComponent(w.id)+'.html';";
+const NEW = "const shareUrl=w=>{const b=location.origin+location.pathname.replace(/[^/]*$/,'')+'i/'+encodeURIComponent(w.id)+'.html',c=localStorage.getItem('dw_partner_code');return c?b+'?imgref='+encodeURIComponent(c):b};";
 if (out.includes(OLD)) out = out.replace(OLD, () => NEW);
+else if (out.includes(CURRENT)) out = out.replace(CURRENT, () => NEW);
 else if (!out.includes(NEW)) console.warn('AVISO: nao achei a linha shareUrl; o botao Compartilhar nao foi alterado.');
 
 // ---------- 2b) originais premium em alta resolucao ----------
