@@ -298,7 +298,8 @@ async function loadPartnerPanel(){
    <div><b>${Number(d.bundle_sales||0)}</b><small>Pacotes wallpapers</small></div>
    <div><b>${Number(d.premium_subscriptions||0)}</b><small>Assinaturas Premium</small></div>
   </div><div class="kp"><div><b>${Number(d.photo_editing_orders||0)}</b><small>Pacotes de edição</small></div></div>
-  <p class="sub">O link individual de cada imagem é gerado pelo botão Compartilhar da própria imagem. Uma compra avulsa só remunera o parceiro do link daquela imagem; a indicação de cadastro não remunera wallpapers.</p></div>
+  <p class="sub">O link individual de cada imagem é gerado pelo botão Compartilhar da própria imagem. Uma compra avulsa só remunera o parceiro do link daquela imagem; a indicação de cadastro não remunera wallpapers.</p>
+  <div style="margin-top:8px"><b>Desempenho por imagem compartilhada</b>${Array.isArray(d.image_breakdown)&&d.image_breakdown.length?d.image_breakdown.map(x=>`<div class="row"><span>${esc(x.title||x.wallpaper_id||'Wallpaper')}<small class="sub" style="display:block">${Number(x.sales||0)} venda(s)</small></span><b>${brl(x.commission_amount||0)}</b></div>`).join(''):'<p class="sub">Nenhuma venda atribuída a imagem compartilhada ainda.</p>'}</div></div>
   <div class="sec"><b>Seu progresso</b>
    <div class="row"><span>Vendas elegíveis</span><b>${Number(d.confirmed_sales||0)}</b></div>
    <div class="row"><span>Nível atual</span><b>${esc(d.tier?.name||'Inicial')}</b></div>
