@@ -66,7 +66,7 @@ public class DwService extends WallpaperService {
         private void sensor(boolean on) {
             SensorManager sm = (SensorManager) getSystemService(SENSOR_SERVICE);
             sm.unregisterListener(tilt);
-            if (!on || photo == null || !prefs.getBoolean("motion", true)) return;
+            if (!on || photo == null || !prefs.getBoolean("motion", false)) return;
             Sensor a = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             first = true;
             if (a != null) sm.registerListener(tilt, a, SensorManager.SENSOR_DELAY_GAME);
