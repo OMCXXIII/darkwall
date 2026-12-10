@@ -639,7 +639,7 @@ async function claimLocal(){
   if(ch)ls.set('dw_orders',m)}
 function rememberReferral(){try{const code=(new URLSearchParams(location.search).get('ref')||'').trim();if(code&&/^DW[A-Z0-9]{5,12}$/i.test(code))localStorage.setItem('dw_ref_pending',code.toUpperCase())}catch(e){}}
 async function processReferral(){try{const code=localStorage.getItem('dw_ref_pending');if(!code||!user||!sb)return;const r=await sb.rpc('dw_register_referral',{p_referral_code:code});if(!r.error&&r.data?.ok)localStorage.removeItem('dw_ref_pending');else if(!r.error&&r.data?.reason==='program_disabled')localStorage.removeItem('dw_ref_pending')}catch(e){console.warn('Referral attribution:',e)}}
-async function cachePartnerCode(){try{if(!user||!sb)return;const r=await sb.from('profiles').select('referral_code').eq('id',user.id).maybeSingle();if(!r.error&&r.data&&r.data.referral_code)localStorage.setItem('dw_partner_code',r.data.referral_code)}catch(e){}}
+async function cachePartnerCode(){try{localStorage.removeItem('dw_partner_code');if(!user||!sb)return;const r=await sb.from('profiles').select('referral_code').eq('id',user.id).maybeSingle();if(!r.error&&r.data&&r.data.referral_code)localStorage.setItem('dw_partner_code',r.data.referral_code)}catch(e){}}
 async function captureImageReferral(){
  try{
   const q=new URLSearchParams(location.search),code=(q.get('imgref')||'').trim().toUpperCase(),m=location.hash.match(/^#img=(.+)$/);
@@ -673,7 +673,7 @@ checkAdmin=async function(){await _ca();if(user){try{await claimLocal();await sy
 sb.auth.onAuthStateChange((ev,s)=>{
   if((ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&s&&s.user){
     setTimeout(async()=>{user=s.user;await afterLogin();resume();if(items.length)render()},0)}
-  if(ev==='SIGNED_OUT'){setTimeout(()=>{owned=[];ls.set('dw_owned',[])},0)}});
+  if(ev==='SIGNED_OUT'){setTimeout(()=>{owned=[];ls.set('dw_owned',[]);try{localStorage.removeItem('dw_partner_code')}catch(e){}},0)}});
 
 /* 3) Login (Google, Facebook, link por e-mail) */
 async function oauth(p,wid){
