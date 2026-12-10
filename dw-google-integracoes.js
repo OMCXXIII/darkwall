@@ -5,7 +5,13 @@
 'use strict';
 if(typeof admin!=='function'||typeof D==='undefined'||typeof commit!=='function')return;
 
-function settings(){D.set=D.set||{};return D.set}
+function settings(){
+ D.set=D.set||{};
+ // ID fornecido pelo administrador; permanece editável em Admin > Config.
+ if(!D.set.dwGaMeasurementId)D.set.dwGaMeasurementId='G-MYSLGRHVPK';
+ if(typeof D.set.dwGaEnabled==='undefined')D.set.dwGaEnabled=true;
+ return D.set;
+}
 function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function validGA(v){return /^G-[A-Z0-9]{4,}$/i.test(String(v||'').trim())}
 function validAds(v){return /^ca-pub-\d{16}$/.test(String(v||'').trim())}
