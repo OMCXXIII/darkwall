@@ -37,7 +37,7 @@ jobs:
           p = 'build-app/android/app/build.gradle'
           s = open(p, encoding='utf-8').read()
           if 'applicationIdSuffix' not in s:
-              s, n = re.subn(r'(applicationId\\s+[\'"][^\'"]+[\'"])', r'\\1\\n        applicationIdSuffix ".preview"', s, count=1)
+              s, n = re.subn(r'(applicationId\s+[\'"][^\'"]+[\'"])', r'\1\n        applicationIdSuffix ".preview"', s, count=1)
               if n != 1:
                   raise SystemExit('Não foi possível separar o identificador do app de teste.')
           open(p, 'w', encoding='utf-8').write(s)
