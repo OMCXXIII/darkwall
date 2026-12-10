@@ -39,7 +39,7 @@ jobs:
               key = 'defaultConfig {'
               if key not in s:
                   raise SystemExit('Bloco defaultConfig não encontrado no Gradle.')
-              s = s.replace(key, key + '\\n        applicationIdSuffix ".preview"', 1)
+              s = s.replace(key, key + chr(10) + '        applicationIdSuffix ".preview"', 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
       - name: Compilar APK de teste
