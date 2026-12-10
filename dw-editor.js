@@ -96,7 +96,7 @@ async function exportNow(){
  if(btn){btn.disabled=true;btn.textContent='Gerando…'}msg('Preparando exportação…');
  try{
   var blob=await S.exportBlob({type:type,quality:q,scale:k,background:S.doc.bg});
-  var ext=type.split('/')[1].replace('jpeg','jpg'),name=(S.doc.name||'DarkWall').replace(/[^\\w-]+/g,'_')+'.'+ext;
+  var ext=type.split('/')[1].replace('jpeg','jpg'),name=(S.doc.name||'DarkWall').replace(/[^a-zA-Z0-9_-]+/g,'_')+'.'+ext;
   pendingImageExport={blob:blob,name:name,type:type};
   showModal('<h2>Imagem pronta</h2><p class="hint">'+esc(name)+' · '+(blob.size/1048576).toFixed(2)+' MB</p><p>O que deseja fazer com a imagem?</p><div class="row"><button data-modal-close>Cancelar</button><button data-image-save>Salvar no aparelho</button><button data-image-wallpaper class="primary">Aplicar como plano de fundo</button></div>');
   msg('Imagem gerada. Escolha como deseja usá-la.');
