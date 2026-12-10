@@ -188,6 +188,16 @@ button:disabled{opacity:.48;cursor:not-allowed}
 #dwhd{padding-right:130px}#dwhd .sp{min-width:8px}
 #dwhd .lk[aria-label="Buscar"]{min-width:44px;color:var(--dw-text);border:1px solid var(--dw-line)}
 #dwfl{align-items:center;gap:8px}#dwfl select{margin:0;min-height:46px;width:100%;max-width:100%;color:var(--dw-text);font-weight:650}
+#dwfl{display:block!important;margin:8px 0 12px}
+#dwcatfilter.dw-filter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px;width:100%}
+.dw-filter-tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-width:0;min-height:86px;padding:10px;border:1px solid var(--dw-line);border-radius:13px;overflow:hidden;background:linear-gradient(145deg,#26303c,#10141b);background-position:center;background-size:cover;color:#fff;text-align:left;cursor:pointer;isolation:isolate}
+.dw-filter-tile::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0001 5%,#000c 100%);z-index:-1}
+.dw-filter-tile span{font-size:12px;font-weight:750;line-height:1.15;text-shadow:0 1px 4px #000}
+.dw-filter-tile small{font-size:10px;color:#e1e5eb;text-shadow:0 1px 4px #000}
+.dw-filter-tile.on{border:2px solid var(--dw-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--dw-accent) 20%,transparent)}
+.dw-filter-tile.on span{color:var(--dw-accent)}
+@media(max-width:520px){#dwcatfilter.dw-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.dw-filter-tile{min-height:76px;padding:8px}.dw-filter-tile span{font-size:11px}}
+
 #cats{display:none!important}
 #soch{justify-content:center!important;text-align:center;margin:14px auto 18px}
 #ft .soc{justify-content:center!important}
@@ -224,7 +234,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 
  <script>
 let D={items:[],pix:null,released:[],set:{nFeat:8,nNew:12}};
-const CATS0=['Abstratos','Natureza','Paisagens','Arquitetura','Dark','Minimalistas','Frases','Animais','Cidades','Espaço','Oceano','Flores','Montanhas','Carros','Games','Anime','Neon','Luxo','Arte','Cores'];let CATS=CATS0.slice();
+const CATS0=['Abstratos','Natureza','Paisagens','Arquitetura','Dark','Minimalistas','Cidades','Espaço','Oceano','Montanhas','Anime','Neon','Arte','Cores','Artista','Filmes 4k','Samurai','Roblox','8k','Animado','Minecraft'];let CATS=CATS0.slice();
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 // Catálogo de demonstração (aparece enquanto o painel admin não tiver enviado imagens)
 const DEMO=CATS0.flatMap((c,i)=>[0,1].map(j=>{const h=(i*47+j*130)%360;return{id:'d'+i+j,title:c+' '+(j+1),cat:c,premium:j===1,demo:true,c1:`hsl(${h} 70% 18%)`,c2:`hsl(${(h+60)%360} 80% 55%)`}}));
@@ -792,13 +802,25 @@ hd.onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.datas
  else if(k==='p'){go0();lib='pro';render();scrollTo(0,0)}else if(k==='f'){tab='fav';render();scrollTo(0,0)}
  else if(k==='s'){if(tab!=='home'){go0();render()}$('q').focus()}};
 const fl=document.createElement('div');fl.id='dwfl';
-fl.innerHTML='<select id="dwcatfilter" aria-label="Filtrar wallpapers"><option value="scope:all">Todas as categorias</option><option value="scope:free">Grátis</option><option value="scope:pro">Premium</option><optgroup label="Categorias">'+shown().map(x=>`<option value="cat:${esc(x)}">${esc(x)}</option>`).join('')+'</optgroup></select><select id="dwsort" aria-label="Ordenar" style="display:none"><option value="new">Mais recentes</option><option value="pop">Mais populares</option></select>';
+fl.innerHTML='<div id="dwcatfilter" class="dw-filter-grid" role="group" aria-label="Filtrar wallpapers"></div><select id="dwsort" aria-label="Ordenar" style="display:none"><option value="new">Mais recentes</option><option value="pop">Mais populares</option></select>';
 $('cats').insertAdjacentElement('afterend',fl);
-fl.onchange=e=>{if(e.target.id==='dwsort'){sortBy=e.target.value;render()}else if(e.target.id==='dwcatfilter'){const v=e.target.value;if(v==='scope:all'){lib='all';cat='Todas'}else if(v==='scope:free'){lib='free';cat='Todas'}else if(v==='scope:pro'){lib='pro';cat='Todas'}else if(v.indexOf('cat:')===0){lib='all';cat=v.slice(4)}render()}};
+function filterTile(value,label,w,count,kind){const image=w&&(w.thumb||w.url);const style=image?'style="'+bg({url:image})+'"':'';return '<button type="button" class="dw-filter-tile '+(kind||'')+'" data-filter="'+esc(value)+'" '+style+' aria-label="Filtrar '+esc(label)+'"><span>'+esc(label)+'</span><small>'+count+' wallpapers</small></button>'}
+function paintFilterTiles(){const box=$('dwcatfilter');if(!box)return;const A=all();let html='';
+ const free=A.filter(w=>!w.premium),pro=A.filter(w=>!!w.premium);
+ html+=filterTile('scope:all','Todas',A[0],A.length,'dw-all');
+ html+=filterTile('scope:free','Grátis',free[0],free.length,'dw-free');
+ html+=filterTile('scope:pro','Premium',pro[0],pro.length,'dw-pro');
+ CATS.forEach(c=>{const list=A.filter(w=>catsOf(w).includes(c));html+=filterTile('cat:'+c,c,list[0],list.length,'dw-category')});
+ box.innerHTML=html;
+}
+paintFilterTiles();
+fl.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-filter]');if(!b)return;const v=b.dataset.filter;if(v==='scope:all'){lib='all';cat='Todas'}else if(v==='scope:free'){lib='free';cat='Todas'}else if(v==='scope:pro'){lib='pro';cat='Todas'}else if(v.indexOf('cat:')===0){lib='all';cat=v.slice(4)}render()});
+fl.onchange=e=>{if(e.target.id==='dwsort'){sortBy=e.target.value;render()}};
 function hdrSync(){hd.querySelectorAll('.lk').forEach(b=>{const k=b.dataset.h,on=(k==='x'&&tab==='home'&&lib==='all')||(k==='p'&&tab==='home'&&lib==='pro')||(k==='f'&&tab==='fav');b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
- fl.style.display=tab==='home'?'flex':'none';const cf=$('dwcatfilter');if(cf){let val=lib==='free'?'scope:free':lib==='pro'?'scope:pro':(cat&&cat!=='Todas'?'cat:'+cat:'scope:all');if(![...cf.options].some(o=>o.value===val)&&val.indexOf('cat:')===0)cf.insertAdjacentHTML('beforeend',`<option value="${esc(val)}">${esc(cat)}</option>`);cf.value=val}}
+ fl.style.display=tab==='home'?'flex':'none';const val=lib==='free'?'scope:free':lib==='pro'?'scope:pro':(cat&&cat!=='Todas'?'cat:'+cat:'scope:all');fl.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('on',b.dataset.filter===val));}
 function sortSync(){const g=$('view').querySelector(':scope>.grid'),s=$('dwsort');s.style.display=g?'':'none';s.value=sortBy;
  if(g&&sortBy==='pop')[...g.children].sort((a,b)=>sc(byId(b.dataset.id)||{})-sc(byId(a.dataset.id)||{})).forEach(c=>g.appendChild(c))}
+const _applyFilterData=applyData;applyData=function(d){_applyFilterData(d);paintFilterTiles()};
 const _rm=renderMain;renderMain=function(){$('view').classList.remove('dws');_rm();hdrSync();sortSync()};
 if($('view').textContent.indexOf('Carregando')>-1)$('view').innerHTML='<div class="grid">'+'<div class="dwsk"></div>'.repeat(8)+'</div>';
 const _home=home;home=function(v){_home(v);
