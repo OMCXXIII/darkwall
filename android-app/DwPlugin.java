@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.app.WallpaperManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.ContentValues;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.content.Intent;
 import android.net.Uri;
 import android.util.Base64;
@@ -91,6 +95,66 @@ public class DwPlugin extends Plugin {
                 call.reject("Não foi possível aplicar: " + e.getMessage());
             }
         }).start();
+    }
+
+    @PluginMethod
+    public void saveMedia(PluginCall call) {
+        String data = call.getString("data");
+        String fileName = call.getString("fileName", "DarkWall-export");
+        String mimeType = call.getString("mimeType", "application/octet-stream");
+        if (data == null || !data.startsWith("data:") || !data.contains(",")) {
+            call.reject("Arquivo de exportação inválido.");
+            return;
+        }
+        try {
+            String[] parts = data.split(",", 2);
+            if (!parts[0].endsWith(";base64")) {
+                call.reject("Formato de exportação não suportado.");
+                return;
+            }
+            byte[] bytes = Base64.decode(parts[1], Base64.DEFAULT);
+            if (bytes.length == 0 || bytes.length > 45 * 1024 * 1024) {
+                call.reject("O arquivo precisa ter até 45 MB.");
+                return;
+            }
+            String safeName = fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
+            new Thread(() -> {
+                Uri saved = null;
+                try {
+                    if (Build.VERSION.SDK_INT < 29) {
+                        throw new Exception("Salvar diretamente na galeria exige Android 10 ou superior. Use o compartilhamento do aparelho.");
+                    }
+                    boolean isImage = mimeType.startsWith("image/");
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, isImage
+                            ? Environment.DIRECTORY_PICTURES + "/DarkWall Studio"
+                            : Environment.DIRECTORY_DOWNLOADS + "/DarkWall Studio");
+                    Uri collection = isImage
+                            ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+                            : MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+                    saved = getContext().getContentResolver().insert(collection, values);
+                    if (saved == null) throw new Exception("Não foi possível criar o arquivo no aparelho.");
+                    try (OutputStream out = getContext().getContentResolver().openOutputStream(saved)) {
+                        if (out == null) throw new Exception("Não foi possível gravar o arquivo.");
+                        out.write(bytes);
+                        out.flush();
+                    }
+                    JSObject result = new JSObject();
+                    result.put("uri", saved.toString());
+                    result.put("fileName", safeName);
+                    call.resolve(result);
+                } catch (Exception e) {
+                    if (saved != null) {
+                        try { getContext().getContentResolver().delete(saved, null, null); } catch (Exception ignored) { }
+                    }
+                    call.reject("Não foi possível salvar no aparelho: " + e.getMessage());
+                }
+            }).start();
+        } catch (IllegalArgumentException e) {
+            call.reject("O arquivo de exportação está corrompido.");
+        }
     }
 
     @PluginMethod
