@@ -89,14 +89,27 @@ async function importFiles(files){for(var i=0;i<files.length;i++){if(!files[i].t
 function showModal(html){$('[data-modal]').innerHTML='<div class="modal"><div class="dialog">'+html+'</div></div>'}
 function hideModal(){$('[data-modal]').innerHTML=''}
 function exportDialog(){showModal('<h2>Exportar imagem</h2><label class="field"><span>Formato</span><select data-export-type><option value="image/png">PNG · qualidade máxima</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option></select></label><label class="field"><span>Qualidade</span><input type="range" data-export-quality min=".5" max="1" step=".01" value=".92"></label><label class="field"><span>Resolução</span><select data-export-scale><option value="1">Original · '+S.doc.width+' × '+S.doc.height+'</option><option value="2">2× · alta resolução</option><option value=".75">75% · arquivo menor</option></select></label><p class="hint">A imagem será processada neste aparelho. Fotos e projetos não são enviados ao servidor.</p><div class="row"><button data-modal-close>Cancelar</button><button data-modal-export class="primary">Gerar imagem</button></div>')}
+function blobDataUrl(blob){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=function(){no(new Error('Não foi possível preparar o arquivo.'))};r.readAsDataURL(blob)})}
 async function exportNow(){
- var type=$('[data-export-type]').value,q=+$('[data-export-quality]').value,k=+$('[data-export-scale]').value;msg('Preparando exportação…');
- try{var blob=await S.exportBlob({type:type,quality:q,scale:k,background:S.doc.bg}),ext=type.split('/')[1].replace('jpeg','jpg'),name=(S.doc.name||'DarkWall').replace(/[^\w-]+/g,'_')+'.'+ext,file=new File([blob],name,{type:type});
-  root.dispatchEvent(new CustomEvent('darkwall:studio-export',{detail:{blob:blob,file:file,filename:name,type:type,width:S.doc.width,height:S.doc.height}}));
-  if(root.Capacitor&&root.Capacitor.isNativePlatform&&root.Capacitor.isNativePlatform()&&root.navigator.share&&root.navigator.canShare&&root.navigator.canShare({files:[file]}))await root.navigator.share({files:[file],title:'DarkWall Studio',text:'Imagem criada no DarkWall Studio'});
-  else{var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},10000)}
-  hideModal();msg('Imagem exportada com sucesso');
- }catch(e){msg('Não foi possível exportar: '+(e.message||'erro'))}
+ var btn=$('[data-modal-export]'),type=$('[data-export-type]').value,q=+$('[data-export-quality]').value,k=+$('[data-export-scale]').value;
+ if(btn){btn.disabled=true;btn.textContent='Gerando…'}msg('Preparando exportação…');
+ try{
+  var blob=await S.exportBlob({type:type,quality:q,scale:k,background:S.doc.bg});
+  var ext=type.split('/')[1].replace('jpeg','jpg'),name=(S.doc.name||'DarkWall').replace(/[^\\w-]+/g,'_')+'.'+ext;
+  var native=root.Capacitor&&typeof root.Capacitor.isNativePlatform==='function'&&root.Capacitor.isNativePlatform();
+  var plugin=native&&root.Capacitor.Plugins&&root.Capacitor.Plugins.DwWallpaper;
+  if(plugin&&typeof plugin.saveMedia==='function'){
+   await plugin.saveMedia({data:await blobDataUrl(blob),fileName:name,mimeType:type});
+   hideModal();msg('Imagem salva em Imagens > DarkWall Studio ✓');return;
+  }
+  var file=new File([blob],name,{type:type});
+  if(native&&root.navigator.share&&root.navigator.canShare&&root.navigator.canShare({files:[file]})){
+   await root.navigator.share({files:[file],title:'DarkWall Studio',text:'Imagem criada no DarkWall Studio'});
+   hideModal();msg('Exportação concluída ✓');return;
+  }
+  var url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url)},15000);
+  hideModal();msg('Arquivo gerado. Verifique os downloads do navegador.');
+ }catch(e){msg('Não foi possível salvar: '+(e.message||'erro'));if(btn){btn.disabled=false;btn.textContent='Gerar imagem'}}
 }
 async function projects(){
  try{S.doc.name=String($('[data-name]').value||'Meu projeto');await S.salvar();projectsCache=await S.listar()}catch(e){msg(e.message);return}
@@ -111,7 +124,7 @@ function add(type){var l=S.layer(type,{label:TYPES[type]||'Camada'});selected=l.
 async function action(a){
  var l=layer();
  if(a==='close')return close();
- if(a==='video'){root.dispatchEvent(new CustomEvent('darkwall:studio-video'));return}
+ if(a==='video'){if(root.DWVideoEditor&&typeof root.DWVideoEditor.open==='function')root.DWVideoEditor.open();else msg('O módulo de vídeo não carregou. Feche e abra o Studio novamente.');return}
  if(a==='undo'){S.undo();draw();panel();return}
  if(a==='redo'){S.redo();draw();panel();return}
  if(a==='original'){original=!original;draw();msg(original?'Visualizando original':'Visualizando edição');return}
