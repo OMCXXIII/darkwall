@@ -121,7 +121,7 @@ function drawLayer(c,l,k,original){
  if(vig&&!original){var g=c.createRadialGradient(doc.width/2,doc.height/2,doc.width*.2,doc.width/2,doc.height/2,doc.height*.72);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,'+clamp(vig,0,100)/100+')');c.save();c.fillStyle=g;c.fillRect(0,0,doc.width,doc.height);c.restore()}
 }
 function render(canvas,k,original){
- if(!doc)blank();k=Number(k)||1;canvas.width=Math.max(1,Math.round(doc.width*k));canvas.height=Math.max(1,Math.round(doc.height*k));
+ if(!doc)blank();k=Number(k)||1;var targetW=Math.max(1,Math.round(doc.width*k)),targetH=Math.max(1,Math.round(doc.height*k));if(canvas.width!==targetW)canvas.width=targetW;if(canvas.height!==targetH)canvas.height=targetH;
  var c=canvas.getContext('2d');c.setTransform(k,0,0,k,0,0);c.fillStyle=doc.bg||'#08090d';c.fillRect(0,0,doc.width,doc.height);
  doc.layers.forEach(function(l){drawLayer(c,l,k,!!original)});return canvas;
 }
