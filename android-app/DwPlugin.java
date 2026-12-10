@@ -177,8 +177,8 @@ public class DwPlugin extends Plugin {
                 return;
             }
             byte[] bytes = Base64.decode(parts[1], Base64.DEFAULT);
-            if (bytes.length == 0 || bytes.length > 45 * 1024 * 1024) {
-                call.reject("O arquivo precisa ter até 45 MB.");
+            if (bytes.length == 0 || bytes.length > 90 * 1024 * 1024) {
+                call.reject("O arquivo precisa ter até 90 MB.");
                 return;
             }
             String safeName = fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
