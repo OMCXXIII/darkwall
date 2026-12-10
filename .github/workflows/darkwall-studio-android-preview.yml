@@ -2,7 +2,7 @@ name: DarkWall Studio Android preview
 on:
   push:
     branches:
-      - feature/darkwall-studio-complete
+      - feature/darkwall-studio-quality-pass
   workflow_dispatch:
 permissions:
   contents: read
