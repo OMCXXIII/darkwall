@@ -42,6 +42,19 @@ jobs:
               s = s.replace(key, key + chr(10) + '        applicationIdSuffix ".preview"', 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
+      - name: Identificar claramente o app de teste
+        run: |
+          python3 - <<'PY'
+          import re
+          p = 'build-app/android/app/src/main/res/values/strings.xml'
+          try:
+              s = open(p, encoding='utf-8').read()
+              s, n = re.subn(r'(<string\\s+name="app_name">).*?(</string>)', r'\\1DarkWall Teste\\2', s, count=1)
+              if n:
+                  open(p, 'w', encoding='utf-8').write(s)
+          except FileNotFoundError:
+              print('Arquivo de nome do app não encontrado; mantendo o nome gerado.')
+          PY
       - name: Compilar APK de teste
         run: cd build-app/android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
