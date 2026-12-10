@@ -5,9 +5,10 @@ var APK='https://github.com/OMCXXIII/darkwall/releases/latest/download/darkwall.
 var view=document.getElementById('view');if(!view)return;
 
 var wrap=document.createElement('div');
-wrap.style.cssText='display:flex;justify-content:center;margin:8px 0';
-wrap.innerHTML='<button type="button" class="chip" aria-haspopup="dialog">📱 Baixar app Android</button>';
+wrap.id='dwapp-wrap';
+wrap.innerHTML='<button type="button" class="chip" aria-haspopup="dialog">📱 Baixar app Android</button><button type="button" class="chip" id="dwpartner-entry">◈ Parceiros</button>';
 view.parentNode.insertBefore(wrap,view);
+wrap.querySelector('#dwpartner-entry').addEventListener('click',function(){window.dispatchEvent(new CustomEvent('dw:partners'))});
 
 var bg=document.createElement('div');
 bg.setAttribute('role','dialog');bg.setAttribute('aria-modal','true');bg.setAttribute('aria-labelledby','dwapt');
