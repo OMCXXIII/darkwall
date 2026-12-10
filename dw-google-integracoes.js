@@ -34,6 +34,9 @@ function loadGoogleIntegrations(){
 }
 // trackVisit() chama loadAnalytics() depois que o catálogo é carregado.
 if(typeof loadAnalytics==='function')loadAnalytics=loadGoogleIntegrations;
+const previousLoadFresh=typeof loadFresh==='function'?loadFresh:null;
+if(previousLoadFresh){loadFresh=async function(){const result=await previousLoadFresh.apply(this,arguments);loadGoogleIntegrations();return result};}
+window.addEventListener('load',function(){loadGoogleIntegrations();setTimeout(loadGoogleIntegrations,1500)},{once:true});
 
 function panelHtml(){
  return '<div class="panel" id="dw-google-integrations" style="display:none">'
