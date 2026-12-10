@@ -2,7 +2,7 @@
 (function(root){
 'use strict';
 var S=root.DWS;if(!S)return;
-var app=null,canvas=null,stage=null,side=null,selected=null,original=false,previewScale=1,tool='select',drag=null,cropRect=null,cropStart=null,projectsCache=[],lastFocus=null;
+var app=null,canvas=null,stage=null,side=null,selected=null,original=false,previewScale=1,tool='select',drag=null,cropRect=null,cropStart=null,cropRatio='free',projectsCache=[],lastFocus=null;
 var $=function(q){return app&&app.querySelector(q)};
 var esc=function(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
@@ -76,7 +76,7 @@ function pointerDown(e){
  else{selected=null;drag=null;draw();panel()}
 }
 function pointerMove(e){
- if(tool==='crop'&&cropStart){var p=point(e);cropRect={x:Math.min(cropStart.x,p.x),y:Math.min(cropStart.y,p.y),w:Math.abs(p.x-cropStart.x),h:Math.abs(p.y-cropStart.y)};draw();return}
+ if(tool==='crop'&&cropStart){var p=point(e),dx=p.x-cropStart.x,dy=p.y-cropStart.y,w=Math.abs(dx),h=Math.abs(dy),rat=cropRatio==='free'?0:Number(cropRatio);if(rat){if(w/Math.max(1,h)>rat)w=h*rat;else h=w/rat}cropRect={x:dx<0?cropStart.x-w:cropStart.x,y:dy<0?cropStart.y-h:cropStart.y,w:w,h:h};draw();return}
  if(!drag)return;var p2=point(e),l=S.layerById(drag.id);if(!l)return;
  if(drag.mode==='pending'){if(Math.hypot(p2.x-drag.start.x,p2.y-drag.start.y)<8/Math.max(.01,previewScale))return;drag.mode='move';drag.moved=true}else drag.moved=true;
  if(drag.mode==='move'){l.x=drag.orig.x+p2.x-drag.start.x;l.y=drag.orig.y+p2.y-drag.start.y}
@@ -131,7 +131,7 @@ async function action(a){
  if((a==='flip-h'||a==='flip-v')&&l){l.flip=(l.flip||1)*-1;S.commit();draw();panel();return}
  if(a==='crop-apply')cropDialog()
 }
-function showCropBar(){var old=$('.cropbar');if(old)old.remove();var b=document.createElement('div');b.className='cropbar';b.innerHTML='<button data-act="crop-apply">Aplicar recorte</button><button data-act="crop-cancel">Cancelar</button>';stage.appendChild(b)}
+function showCropBar(){var old=$('.cropbar');if(old)old.remove();var b=document.createElement('div');b.className='cropbar';b.innerHTML='<select data-crop-ratio aria-label="Proporção do recorte"><option value="free">Livre</option><option value="1">Quadrado 1:1</option><option value="0.75">Retrato 3:4</option><option value="1.333333">Paisagem 4:3</option><option value="0.5625">Stories 9:16</option><option value="1.777778">Vídeo 16:9</option><option value="0.45">Wallpaper 9:20</option></select><button data-act="crop-apply">Aplicar recorte</button><button data-act="crop-cancel">Cancelar</button>';stage.appendChild(b);var sel=b.querySelector('[data-crop-ratio]');if(sel)sel.value=cropRatio}
 function click(e){
  var t=e.target,d=t.dataset||{};
  if(d.act){if(d.act==='crop-apply'){cropDialog();return}if(d.act==='crop-cancel'){tool='select';cropRect=null;cropStart=null;var b=$('.cropbar');if(b)b.remove();draw();return}action(d.act);return}
@@ -158,6 +158,7 @@ function input(e){
 }
 function change(e){
  var t=e.target,d=t.dataset||{};
+ if(d.cropRatio!==undefined){cropRatio=d.cropRatio;msg(cropRatio==='free'?'Recorte livre selecionado':'Proporção fixa selecionada. Arraste novamente para marcar a área.');return}
  if(d.file!==undefined&&t.files&&t.files.length){importFiles(t.files);t.value='';return}
  if(d.name!==undefined){S.commit();return}
  if(d.prop){S.commit();draw();panel();return}
