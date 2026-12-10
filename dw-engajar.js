@@ -26,9 +26,13 @@ function libera(w){if(tem(shared,w.id)||wait[w.id])return;
  delete pending[w.id];ls.set('dw_share_pending',pending);
  wait[w.id]=Date.now()+ESPERA;ls.set('dw_wait',wait);bump(w,'shares');$('shp').style.display='none';pinta()}
 function confirmaCompartilhamento(){var w=cur,p=w&&pending[w.id];if(!w||!p||Date.now()-p.at<PREPARO)return;libera(w)}
-function pintaShare(){var b=$('dw-confirm-share');if(!b)return;var p=cur&&pending[cur.id],ok=!!(p&&Date.now()-p.at>=PREPARO);
- b.disabled=!ok;b.style.opacity=ok?'1':'.45';
- b.textContent=ok?'✓ Já compartilhei — iniciar liberação':'Aguarde para confirmar · '+(p?Math.max(1,Math.ceil((PREPARO-(Date.now()-p.at))/1000)):20)+' s'}
+/* Só escreve quando algo muda: o MutationObserver do modal chama pinta() -> pintaShare() a cada mutação, e regravar o
+   mesmo texto gera nova mutação (ciclo infinito que congelava a página ao abrir o painel de compartilhar). */
+function pintaShare(){var b=$('dw-confirm-share');if(!b)return;var p=cur&&pending[cur.id],ok=!!(p&&Date.now()-p.at>=PREPARO),
+ t=ok?'✓ Já compartilhei — iniciar liberação':'Aguarde para confirmar · '+(p?Math.max(1,Math.ceil((PREPARO-(Date.now()-p.at))/1000)):20)+' s',o=ok?'1':'.45';
+ if(b.disabled!==!ok)b.disabled=!ok;
+ if(b.style.opacity!==o)b.style.opacity=o;
+ if(b.textContent!==t)b.textContent=t}
 document.addEventListener('visibilitychange',function(){
  if(document.hidden){hiddenAt=Date.now();return}
  if(hiddenAt){var pausa=Date.now()-hiddenAt;Object.keys(wait).forEach(function(id){wait[id]+=pausa});ls.set('dw_wait',wait);hiddenAt=0}
@@ -62,7 +66,11 @@ function redes(){var w=cur,p=$('shp'),u=shareUrl(w),e=encodeURIComponent,msg='Ol
  var ok=document.createElement('button');ok.type='button';ok.id='dw-confirm-share';ok.className='btn gold';
  ok.style.cssText='grid-column:1/-1;min-height:46px;width:100%';ok.onclick=confirmaCompartilhamento;
  ok.textContent='Aguarde para confirmar · 20 s';p.appendChild(ok);
- p.style.display='grid';p.style.gridTemplateColumns='1fr 1fr';p.style.gap='8px';pintaShare()}
+ p.style.display='grid';p.style.gridTemplateColumns='1fr 1fr';p.style.gap='8px';pintaShare();setTimeout(mostraPainel,60)}
+/* O painel nasce depois do conteúdo e a barra de botões é fixa no rodapé: sem rolar, ele abria fora da tela. */
+function mostraPainel(){var p=$('shp'),m=$('modal'),bar=$('mact');if(!p||!m||p.style.display==='none')return;
+ var r=p.getBoundingClientRect(),bt=bar?bar.getBoundingClientRect().top:innerHeight,d=Math.min(r.bottom-bt+10,r.top-10);
+ if(d>1)m.scrollBy({top:d,behavior:'smooth'})}
 $('msh').onclick=function(){var p=$('shp');if(p.style.display==='grid'){p.style.display='none';return}redes()};
 md.onclick=function(ev){if(!travado())return _dl.call(this,ev);redes()};
 
