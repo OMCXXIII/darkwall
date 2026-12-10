@@ -29,12 +29,15 @@ public class DwService extends WallpaperService {
     }
 
     class DwEngine extends Engine implements SharedPreferences.OnSharedPreferenceChangeListener {
+        /** Ampliação extra do modo "com profundidade": dá folga para a foto se mexer sem mostrar borda. */
+        private static final float PARALLAX_ZOOM = 1.06f;
+
         private final Handler handler = new Handler(Looper.getMainLooper());
+        private final Paint photoPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private SharedPreferences prefs;
         private MediaPlayer player;
         private Drawable gif;
         private Bitmap photo;
-        private Bitmap backdrop;
         private boolean ready;
         // parallax: leitura suavizada, posição neutra e deslocamento (-1 a 1)
         private float fx, fy, bx, by, ox, oy;
@@ -121,12 +124,6 @@ public class DwService extends WallpaperService {
                         o.inSampleSize = sample;
                         photo = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
                     }
-                    try {
-                        backdrop = Bitmap.createScaledBitmap(photo, 24,
-                                Math.max(1, 24 * photo.getHeight() / photo.getWidth()), true);
-                    } catch (Exception e) {
-                        backdrop = null;
-                    }
                     sensor(isVisible());
                     draw();
                 } else if ("gif".equals(type)) {
@@ -175,29 +172,36 @@ public class DwService extends WallpaperService {
             handler.postDelayed(frame, 33);
         }
 
+        /**
+         * A foto preenche a tela inteira, igual ao vídeo e ao GIF (o excedente de um dos eixos é recortado).
+         * Imagem fixa: foto centralizada. Com profundidade: foto um pouco maior (PARALLAX_ZOOM) e a inclinação
+         * move dentro dessa folga, então nunca aparece borda nem faixa preta.
+         */
         private void drawPhoto() {
+            Bitmap p = photo;
+            if (p == null) return;
+            Canvas c = null;
             try {
-                Canvas c = getSurfaceHolder().getSurface().lockHardwareCanvas();
+                c = getSurfaceHolder().getSurface().lockHardwareCanvas();
                 float cw = c.getWidth(), ch = c.getHeight();
-                c.drawColor(0xFF000000);
-                // a foto aparece inteira, sem recorte; o que sobra é preenchido por um fundo desfocado
-                if (backdrop != null) {
-                    c.drawBitmap(backdrop, null, new RectF(0, 0, cw, ch), new Paint(Paint.FILTER_BITMAP_FLAG));
-                    c.drawColor(0x99000000);
-                }
-                float s = Math.min(cw / photo.getWidth(), ch / photo.getHeight());
-                float w = photo.getWidth() * s, h = photo.getHeight() * s;
                 boolean motion = prefs.getBoolean("motion", true);
-                // Mantém a imagem inteira dentro da tela: o parallax só usa a
-                // margem livre (letterbox), nunca desloca a foto para fora do visor.
-                float padX = Math.max(0f, (cw - w) / 2f);
-                float padY = Math.max(0f, (ch - h) / 2f);
-                float x = padX + (motion ? ox * padX : 0f);
-                float y = padY - (motion ? oy * padY : 0f);
-                c.drawBitmap(photo, null, new RectF(x, y, x + w, y + h), new Paint(Paint.FILTER_BITMAP_FLAG));
-                getSurfaceHolder().getSurface().unlockCanvasAndPost(c);
+                float s = Math.max(cw / p.getWidth(), ch / p.getHeight());
+                if (motion) s *= PARALLAX_ZOOM;
+                float w = p.getWidth() * s, h = p.getHeight() * s;
+                // folga de cada lado: com ox/oy entre -1 e 1 a foto continua cobrindo a tela toda
+                float ovX = (w - cw) / 2f, ovY = (h - ch) / 2f;
+                float x = -ovX + (motion ? ox * ovX : 0f);
+                float y = -ovY - (motion ? oy * ovY : 0f);
+                c.drawColor(0xFF000000);
+                c.drawBitmap(p, null, new RectF(x, y, x + w, y + h), photoPaint);
             } catch (Exception e) {
                 Log.e("DarkWall", "falha ao desenhar a foto", e);
+            } finally {
+                if (c != null) {
+                    try {
+                        getSurfaceHolder().getSurface().unlockCanvasAndPost(c);
+                    } catch (Exception ignored) { }
+                }
             }
         }
 
@@ -217,7 +221,6 @@ public class DwService extends WallpaperService {
             if (player != null) { player.release(); player = null; }
             gif = null;
             photo = null;
-            backdrop = null;
             sensor(false);
         }
 
