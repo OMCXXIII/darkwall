@@ -6,6 +6,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.util.Base64;
 import androidx.activity.result.ActivityResult;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.JSObject;
@@ -13,6 +14,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -22,6 +24,8 @@ import java.net.URL;
 
 @CapacitorPlugin(name = "DwWallpaper")
 public class DwPlugin extends Plugin {
+    private static final int MAX_STUDIO_IMAGE_BYTES = 25 * 1024 * 1024;
+
     @PluginMethod
     public void getVersion(PluginCall call) {
         try {
@@ -40,6 +44,37 @@ public class DwPlugin extends Plugin {
     public void apply(PluginCall call) {
         String url = call.getString("url");
         String type = call.getString("type", "mp4");
+
+        // O Studio trabalha com uma imagem Blob local. Aceita somente imagens raster
+        // conhecidas em Data URL Base64, sem abrir acesso a esquemas arbitrários.
+        if (url != null && url.startsWith("data:image/")) {
+            try {
+                String[] parts = url.split(",", 2);
+                if (parts.length != 2 ||
+                        !parts[0].matches("data:image/(png|jpeg|webp);base64")) {
+                    call.reject("Formato de imagem do Studio não suportado.");
+                    return;
+                }
+                byte[] bytes = Base64.decode(parts[1], Base64.DEFAULT);
+                if (bytes.length == 0 || bytes.length > MAX_STUDIO_IMAGE_BYTES) {
+                    call.reject("A imagem precisa ter até 25 MB.");
+                    return;
+                }
+                new Thread(() -> {
+                    try {
+                        save(new ByteArrayInputStream(bytes), "image");
+                        call.resolve();
+                    } catch (Exception e) {
+                        call.reject("Não foi possível aplicar a imagem: " + e.getMessage());
+                    }
+                }).start();
+            } catch (IllegalArgumentException e) {
+                call.reject("Imagem do Studio inválida.");
+            }
+            return;
+        }
+
+        // Mantém o fluxo existente de wallpapers hospedados por HTTPS.
         if (url == null || !url.startsWith("https://")) {
             call.reject("Link inválido (precisa ser https).");
             return;
@@ -94,7 +129,8 @@ public class DwPlugin extends Plugin {
 
     private void save(InputStream source, String type) throws Exception {
         Context c = getContext();
-        String name = "wall_" + System.currentTimeMillis() + "." + ("gif".equals(type) ? "gif" : "video");
+        String extension = "gif".equals(type) ? "gif" : ("image".equals(type) ? "img" : "video");
+        String name = "wall_" + System.currentTimeMillis() + "." + extension;
         try (InputStream in = source; OutputStream os = new FileOutputStream(new File(c.getFilesDir(), name))) {
             byte[] buf = new byte[16384];
             int n;
@@ -104,6 +140,7 @@ public class DwPlugin extends Plugin {
                 .putString("file", name).putString("type", type).apply();
         Intent i = new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER);
         i.putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(c, DwService.class));
-        getActivity().startActivity(i);
+        Activity activity = getActivity();
+        activity.runOnUiThread(() -> activity.startActivity(i));
     }
 }
