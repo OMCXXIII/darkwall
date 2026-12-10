@@ -29,7 +29,7 @@ async function exportVideo(){
  if(!canvas.captureStream)return say('A exportação de vídeo não é suportada neste navegador.');
  busy=true;$('[data-vexport]').disabled=true;say('Preparando exportação… mantenha esta tela aberta.');
  try{
-  video.pause();video.currentTime=r.start;await new Promise(function(ok){video.onseeked=ok});
+  video.pause();await new Promise(function(ok){if(Math.abs(video.currentTime-r.start)<.05)return ok();video.onseeked=ok;video.currentTime=r.start});
   video.playbackRate=Number($('[data-vspeed]').value);video.volume=Number($('[data-vvolume]').value);video.muted=$('[data-vmute]').checked;
   var stream=canvas.captureStream(30),audioStream=null;
   if(video.captureStream&&!video.muted){try{audioStream=video.captureStream();audioStream.getAudioTracks().forEach(function(t){stream.addTrack(t)})}catch(e){}}
