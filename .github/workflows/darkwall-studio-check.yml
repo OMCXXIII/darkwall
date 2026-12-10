@@ -27,8 +27,8 @@ jobs:
           const { spawnSync } = require('node:child_process');
           const html = fs.readFileSync('index.html', 'utf8');
           const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darkwall-inline-'));
-          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-            .filter((m) => !/\\bsrc\\s*=/.test(m[1]) && !/\\btype\\s*=\\s*["'](?:application\\/json|importmap)["']/i.test(m[1]))
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+            .filter((m) => !/\bsrc\s*=/.test(m[1]) && !/\btype\s*=\s*["'](?:application\/json|importmap)["']/i.test(m[1]))
             .map((m) => m[2])
             .filter((s) => s.trim());
           if (!scripts.length) throw new Error('Nenhum script inline encontrado para verificar.');
