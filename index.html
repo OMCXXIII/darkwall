@@ -168,14 +168,48 @@ body{overflow-x:clip}h1{position:absolute!important;width:1px;height:1px;overflo
  #dwdet{order:5;width:100%;box-sizing:border-box;padding:12px 16px 18px}
  #msoc{order:6;padding:0 16px 16px}
  #shp{order:7;padding:0 12px 8px;justify-content:center}
- #mact{order:8;position:sticky;bottom:0;z-index:6;margin-top:auto;display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(8,9,13,.97);border-top:1px solid var(--dw-line)}
- #mact .btn{min-height:46px;padding:0 6px;font-size:13px;display:flex;align-items:center;justify-content:center}
- #md{grid-column:1/-1;grid-row:1;min-height:52px!important;font-size:16px!important}
+ #mact{order:8;position:sticky;bottom:0;z-index:6;margin-top:auto;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(8,9,13,.97);border-top:1px solid var(--dw-line);box-sizing:border-box;width:100%;min-width:0}
+ #mact .btn{box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:46px;padding:6px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;text-align:center}
+ #md{grid-column:1/-1;grid-row:1;min-height:52px!important;font-size:clamp(13px,4vw,16px)!important}
+ .btn{box-sizing:border-box;max-width:100%}
+ #pix .panel{box-sizing:border-box;width:min(100%,360px);max-width:100%;min-width:0}
+ #pix .panel .btn{box-sizing:border-box;max-width:100%;white-space:normal;overflow-wrap:anywhere}
  #mf{grid-row:2;grid-column:1}#msh{grid-row:2;grid-column:2}#mx{grid-row:2;grid-column:3}
  .nv{top:calc(50vh - 114px);top:calc(50dvh - 114px);width:38px;height:38px;font-size:20px}
  .dwrl{flex-basis:72px}
 }
 @media(max-width:759px) and (max-height:520px){#big{height:80vh;height:80dvh;min-height:220px}}
+</style><style id="dw-accessibility-polish">
+.chip,.btn,#dwhd .lk{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-weight:650}
+.btn{padding:10px 16px;border-width:1px}.chip{padding:9px 15px}
+.chip:focus-visible,.btn:focus-visible,#dwhd button:focus-visible,#dwacc:focus-visible{outline:3px solid var(--dw-accent);outline-offset:3px;box-shadow:0 0 0 4px rgba(0,216,255,.16)}
+button:disabled{opacity:.48;cursor:not-allowed}
+#dwacc{z-index:18!important;background:var(--dw-surface)!important;color:var(--dw-text)!important;border:1px solid var(--dw-accent)!important;box-shadow:0 6px 20px #0008}
+#dwhd{padding-right:130px}#dwhd .sp{min-width:8px}
+#dwhd .lk[aria-label="Buscar"]{min-width:44px;color:var(--dw-text);border:1px solid var(--dw-line)}
+#dwfl{align-items:center;gap:8px}#dwfl select{margin:0;min-height:46px;width:100%;max-width:100%;color:var(--dw-text);font-weight:650}
+#dwfl{display:block!important;margin:8px 0 12px}
+#dwcatfilter.dw-filter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px;width:100%}
+.dw-filter-tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;min-width:0;min-height:86px;padding:10px;border:1px solid var(--dw-line);border-radius:13px;overflow:hidden;background:linear-gradient(145deg,#26303c,#10141b);background-position:center;background-size:cover;color:#fff;text-align:left;cursor:pointer;isolation:isolate}
+.dw-filter-tile::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0001 5%,#000c 100%);z-index:-1}
+.dw-filter-tile span{font-size:12px;font-weight:750;line-height:1.15;text-shadow:0 1px 4px #000}
+.dw-filter-tile small{font-size:10px;color:#e1e5eb;text-shadow:0 1px 4px #000}
+.dw-filter-tile.on{border:2px solid var(--dw-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--dw-accent) 20%,transparent)}
+.dw-filter-tile.on span{color:var(--dw-accent)}
+@media(max-width:520px){#dwcatfilter.dw-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.dw-filter-tile{min-height:76px;padding:8px}.dw-filter-tile span{font-size:11px}}
+
+#cats{display:none!important}
+#soch{justify-content:center!important;text-align:center;margin:14px auto 18px}
+#ft .soc{justify-content:center!important}
+#dwpartner-entry{position:relative;min-height:44px;border:1px solid var(--dw-accent);color:var(--dw-accent);background:color-mix(in srgb,var(--dw-accent) 10%,var(--dw-surface));font-weight:750}
+#dwpartner-entry:hover{background:color-mix(in srgb,var(--dw-accent) 20%,var(--dw-surface))}
+#dwapp-wrap{display:flex;flex-direction:row;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap;width:100%;max-width:100%;margin:10px auto 24px;padding:0 12px;box-sizing:border-box}
+#dwapp-wrap>.chip{position:relative;order:1;min-height:46px;padding:10px 16px;flex:0 1 auto;white-space:nowrap}
+#dwapp-wrap #dwpartner-entry{order:2}
+#dwpartner-note{order:3;flex:0 0 100%;width:100%;max-width:100%;box-sizing:border-box;margin:0 auto;padding:7px 12px;text-align:center;font-size:11px;font-weight:700;line-height:1.35;color:var(--dw-text);background:color-mix(in srgb,var(--dw-accent) 11%,var(--dw-surface));border:1px solid color-mix(in srgb,var(--dw-accent) 45%,var(--dw-line));border-radius:10px;overflow-wrap:anywhere}
+@media(max-width:520px){#dwapp-wrap{justify-content:center;gap:8px;margin:10px auto 22px;padding:0 10px}#dwapp-wrap>.chip{font-size:12px;padding:9px 10px;min-height:44px}#dwpartner-note{font-size:10.5px;margin-top:1px}}
+#dwpartner-account details summary{padding:8px 0}
+@media(max-width:520px){#dwapp-wrap{flex-direction:row;justify-content:center;align-items:center;gap:8px;margin-left:0;margin-right:0;width:100%}#dwapp-wrap .chip{font-size:12px;padding:9px 11px;white-space:nowrap;flex:0 0 auto}}@media(max-width:520px){#dwfl{display:grid;grid-template-columns:minmax(0,1fr)}#dwfl #dwcatfilter{grid-column:1;width:100%}#dwfl #dwsort{grid-column:1;width:100%}#dwhd .lg{font-size:17px;margin-right:2px}#dwhd .lk{padding:0 8px}#dwacc{top:calc(8px + env(safe-area-inset-top,0px))!important;right:12px!important}}
 </style><!--dw-og-->
 <link rel="canonical" href="https://omcxxiii.github.io/darkwall/">
 <meta property="og:type" content="website">
@@ -184,10 +218,12 @@ body{overflow-x:clip}h1{position:absolute!important;width:1px;height:1px;overflo
 <meta property="og:title" content="DarkWall — Wallpapers gratuitos e premium">
 <meta property="og:description" content="Wallpapers gratuitos e premium para o seu celular. Baixe grátis ou compre a partir de R$ 1,99.">
 <meta property="og:url" content="https://omcxxiii.github.io/darkwall/">
-<meta property="og:image" content="https://aojfjsiwwkwhbavpfyov.supabase.co/storage/v1/object/public/wallpapers/img/w_mxeo0s4l0.jpg">
+<meta property="og:image" content="https://aojfjsiwwkwhbavpfyov.supabase.co/storage/v1/object/public/wallpapers/img/w_mxhm6gvo0.jpg">
+<meta property="og:image:secure_url" content="https://aojfjsiwwkwhbavpfyov.supabase.co/storage/v1/object/public/wallpapers/img/w_mxhm6gvo0.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:alt" content="DarkWall — wallpapers para celular">
-<meta name="twitter:image" content="https://aojfjsiwwkwhbavpfyov.supabase.co/storage/v1/object/public/wallpapers/img/w_mxeo0s4l0.jpg">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://aojfjsiwwkwhbavpfyov.supabase.co/storage/v1/object/public/wallpapers/img/w_mxhm6gvo0.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DarkWall — Wallpapers gratuitos e premium">
 <meta name="twitter:description" content="Wallpapers gratuitos e premium para o seu celular. Baixe grátis ou compre a partir de R$ 1,99.">
 <!--/dw-og--></head><body>
@@ -201,7 +237,7 @@ body{overflow-x:clip}h1{position:absolute!important;width:1px;height:1px;overflo
 
  <script>
 let D={items:[],pix:null,released:[],set:{nFeat:8,nNew:12}};
-const CATS0=['Abstratos','Natureza','Paisagens','Arquitetura','Dark','Minimalistas','Frases','Animais','Cidades','Espaço','Oceano','Flores','Montanhas','Carros','Games','Anime','Neon','Luxo','Arte','Cores'];let CATS=CATS0.slice();
+const CATS0=['Abstratos','Natureza','Paisagens','Arquitetura','Dark','Minimalistas','Cidades','Espaço','Oceano','Montanhas','Anime','Neon','Arte','Cores','Artista','Filmes 4k','Samurai','Roblox','8k','Animado','Minecraft'];let CATS=CATS0.slice();
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 // Catálogo de demonstração (aparece enquanto o painel admin não tiver enviado imagens)
 const DEMO=CATS0.flatMap((c,i)=>[0,1].map(j=>{const h=(i*47+j*130)%360;return{id:'d'+i+j,title:c+' '+(j+1),cat:c,premium:j===1,demo:true,c1:`hsl(${h} 70% 18%)`,c2:`hsl(${(h+60)%360} 80% 55%)`}}));
@@ -238,7 +274,61 @@ function startHero(){const t=$('ht');if(!t)return;const n=t.children.length,d=[.
  t.addEventListener('touchstart',()=>pause=Date.now()+8000,{passive:true});t.onmouseenter=()=>pause=Date.now()+8000;
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;clearInterval(window.hT);window.hT=setInterval(()=>{if(Date.now()>pause&&$('ht')===t)go(i+1)},4500)}
 function home(v){const A=all(),feat=A.filter(w=>w.featured),F=(feat.length?feat:A).slice(0,D.set.nFeat),pr=A.filter(w=>w.premium).slice(0,10),bs=A.filter(w=>(D.sold||{})[w.id]).sort((a,b)=>D.sold[b.id]-D.sold[a.id]).slice(0,10),row=l=>`<div class='hs'>${l.map(card).join('')}</div>`;const h=A.find(x=>x.id===D.hero)||F.find(unl)||F[0],hl=h?(h.premium?(unl(h)?'Comprado':brl(price(h))):'Grátis'):'';v.innerHTML=`${heroSlider(A,F)}<div class='sec'><div class='eyebrow'>01 · Destaques</div>${row(F)}</div>${bs.length?`<div class='sec'><div class='eyebrow'>🔥 Mais vendidos</div>${row(bs)}</div>`:''}<div class='sec'><div class='eyebrow'>Biblioteca de wallpapers</div><div class='two'><div class='lib' data-l='free'><span class='pill'>GRÁTIS</span><h3>Biblioteca aberta</h3><ul><li>Wallpapers gratuitos</li><li>Visualização em tela cheia</li><li>Download para o celular</li><li>Categorias e favoritos</li></ul></div><div class='lib gold' data-l='pro'><span class='pill'>PREMIUM</span><h3>Biblioteca exclusiva</h3><ul><li>Wallpapers exclusivos</li><li>Coleções especiais</li><li>Imagens em alta resolução</li><li>Acesso mediante compra avulsa</li></ul></div></div></div><div class='sec'><div class='eyebrow'>Categorias</div><div class='cg'>${shown().map(c=>{const s=A.find(w=>catsOf(w).includes(c));return `<div class='ct' data-cat='${esc(c)}' style="${s?bg(s.thumb?{url:s.thumb}:s):''}"><span>${esc(c)}<small>${A.filter(w=>catsOf(w).includes(c)).length} wallpapers</small></span></div>`}).join('')}</div></div><div class='sec'><div class='eyebrow'>Novidades</div><div class='grid'>${A.slice(0,D.set.nNew).map(card).join('')}</div></div>${pr.length?`<div class='sec'><div class='eyebrow'>Coleções premium</div>${row(pr)}</div>`:''}`;startHero()}
-function shop(v){const o=all().filter(w=>owned.includes(w.id));v.innerHTML=`<div class="panel"><h3 style="margin:0 0 6px">Compre só o que quiser</h3><p class="sub">Wallpapers exclusivos a partir de R$ 1,99 cada, pagamento único, sem assinatura.</p><p class="sub">Pagamento pelo Mercado Pago (Pix, cartão e saldo) com liberação automática. Pix manual disponível como alternativa.</p></div>${pendOrd()}${o.length?`<div class="grid">${o.map(card).join('')}</div>`:'<div class="empty">Você ainda não comprou nenhum wallpaper.</div>'}`}async function thumb(file,w=400){const bmp=await createImageBitmap(file);const h=Math.round(bmp.height*w/bmp.width);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);const b=await new Promise(r=>c.toBlob(r,'image/webp',.8));return new File([b],'t_'+file.name.replace(/\.[^.]+$/,'')+'.webp',{type:'image/webp'})}
+function shop(v){const o=all().filter(w=>owned.includes(w.id));v.innerHTML=`<div class="panel"><h3 style="margin:0 0 6px">Compre só o que quiser</h3><p class="sub">Wallpapers exclusivos a partir de R$ 1,99 cada, pagamento único, sem assinatura.</p><p class="sub">Pagamento pelo Mercado Pago (Pix, cartão e saldo) com liberação automática. Pix manual disponível como alternativa.</p></div>${pendOrd()}${o.length?`<div class="grid">${o.map(card).join('')}</div>`:'<div class="empty">Você ainda não comprou nenhum wallpaper.</div>'}${user?`<section class="panel" id="dwpartner"><b>◈ DarkWall Partners</b><p class="sub">Carregando seu painel de indicações…</p></section>`:''}`;if(user)setTimeout(loadPartnerPanel,0)}
+async function loadPartnerPanel(){
+ const el=$('dwpartner-account')||$('dwpartner');if(!el||!user)return;
+ el.innerHTML='<b>◈ DarkWall Partners</b><p class="sub">Consultando seu painel…</p>';
+ try{
+  const r=await Promise.race([sb.rpc('dw_partner_dashboard'),new Promise((_,reject)=>setTimeout(()=>reject(new Error('O servidor demorou para responder. Verifique sua conexão e tente novamente.')),15000))]);
+  if(r.error)throw r.error;
+  const d=r.data||{},tiers=Array.isArray(d.tiers)?d.tiers:[];
+  if(d.referral_code)localStorage.setItem('dw_partner_code',d.referral_code);
+  el.innerHTML=`<b>◈ DarkWall Partners</b>
+  <p class="sub">Cada modalidade tem sua própria origem. Cliques e cadastros são indicadores; somente vendas elegíveis e confirmadas avançam seu nível.</p>
+  <div class="row"><span>Código de cadastro</span><b>${esc(d.referral_code||'—')}</b></div>
+  <input id="dwrefurl" readonly value="${esc(d.referral_url||'')}" style="width:100%;box-sizing:border-box">
+  <button class="btn gold" id="dwcopy">Copiar link de cadastro</button>
+  <div class="sec"><b>Tráfego e conversões</b><div class="kp">
+   <div><b>${Number(d.clicks||0)}</b><small>Cliques em imagens</small></div>
+   <div><b>${Number(d.signups||0)}</b><small>Cadastros indicados</small></div>
+   <div><b>${Number(d.conversions||0)}</b><small>Vendas elegíveis</small></div>
+  </div></div>
+  <div class="sec"><b>Vendas comissionáveis confirmadas</b><div class="kp">
+   <div><b>${Number(d.image_sales||0)}</b><small>Wallpapers avulsos</small></div>
+   <div><b>${Number(d.bundle_sales||0)}</b><small>Pacotes wallpapers</small></div>
+   <div><b>${Number(d.premium_subscriptions||0)}</b><small>Assinaturas Premium</small></div>
+  </div><div class="kp"><div><b>${Number(d.photo_editing_orders||0)}</b><small>Pacotes de edição</small></div></div>
+  <p class="sub">O link individual de cada imagem é gerado pelo botão Compartilhar da própria imagem. Uma compra avulsa só remunera o parceiro do link daquela imagem; a indicação de cadastro não remunera wallpapers.</p>
+  <div style="margin-top:8px"><b>Desempenho por imagem compartilhada</b>${Array.isArray(d.image_breakdown)&&d.image_breakdown.length?d.image_breakdown.map(x=>`<div class="row"><span>${esc(x.title||x.wallpaper_id||'Wallpaper')}<small class="sub" style="display:block">${Number(x.sales||0)} venda(s)</small></span><b>${brl(x.commission_amount||0)}</b></div>`).join(''):'<p class="sub">Nenhuma venda atribuída a imagem compartilhada ainda.</p>'}</div></div>
+  <div class="sec"><b>Seu progresso</b>
+   <div class="row"><span>Vendas elegíveis</span><b>${Number(d.confirmed_sales||0)}</b></div>
+   <div class="row"><span>Nível atual</span><b>${esc(d.tier?.name||'Inicial')}</b></div>
+   <div class="row"><span>Percentual atual</span><b>${Number(d.tier?.commission_pct||5)}%</b></div>
+   ${d.next_tier?`<p class="sub">Próximo nível: ${esc(d.next_tier.name)} · faltam ${Number(d.next_tier.sales_remaining)} vendas elegíveis.</p>`:''}
+   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left;padding:7px;border-bottom:1px solid var(--line)">Nível</th><th style="text-align:right;padding:7px;border-bottom:1px solid var(--line)">Vendas</th><th style="text-align:right;padding:7px;border-bottom:1px solid var(--line)">Comissão</th></tr></thead><tbody>${tiers.map(t=>`<tr><td style="padding:7px;border-bottom:1px solid var(--line)">${esc(t.name)}</td><td style="text-align:right;padding:7px;border-bottom:1px solid var(--line)">${Number(t.min_sales)}</td><td style="text-align:right;padding:7px;border-bottom:1px solid var(--line)">${Number(t.commission_pct)}%</td></tr>`).join('')}</tbody></table></div>
+  </div>
+  <div class="sec"><b>Resumo financeiro</b>
+   <div class="row"><span>Comissões pendentes · validação de ${Number(d.commission_hold_days||7)} dias</span><b>${brl(d.pending_amount||0)}</b></div>
+   <div class="row"><span>Disponíveis para saque</span><b>${brl(d.available_amount||0)}</b></div>
+   <div class="row"><span>Pagas</span><b>${brl(d.paid_amount||0)}</b></div>
+  </div>
+  <details class="panel" open style="margin:12px 0"><summary style="cursor:pointer;font-weight:700">Regras de comissão</summary>
+   <p class="sub">Wallpapers avulsos e pacotes: comissão pelo link individual da imagem. Assinatura Premium e edição: comissão pela indicação de cadastro. O percentual progressivo é congelado no momento da venda elegível. O pagamento precisa ser confirmado; depois, a comissão fica em validação por ${Number(d.commission_hold_days||7)} dias. Estornos revertem a comissão.</p>
+   <p class="sub">Saque mínimo: <b>${brl(d.min_payout||50)}</b>, igual para todos os níveis. Saques Pix continuam sujeitos à aprovação manual da administração.</p>
+  </details>
+  <hr style="border-color:var(--line);margin:14px 0"><b>Solicitar saque via Pix</b>
+  <p class="sub">Mínimo: ${brl(d.min_payout||50)}. A solicitação será analisada pela administração.</p>
+  <input id="dwpamount" type="number" min="${Number(d.min_payout||50)}" step=".01" placeholder="Valor em R$">
+  <select id="dwptype"><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="phone">Telefone</option><option value="random">Chave aleatória</option></select>
+  <input id="dwppix" placeholder="Sua chave Pix" style="width:100%;box-sizing:border-box">
+  <button class="btn" id="dwpreq">Solicitar saque</button><p class="sub" id="dwpmsg"></p>
+  <button class="btn" id="dwrefresh">Atualizar painel</button>`;
+  el.querySelector('#dwcopy').onclick=async()=>{try{await navigator.clipboard.writeText(d.referral_url);el.querySelector('#dwpmsg').textContent='Link copiado!'}catch(e){el.querySelector('#dwrefurl').select();document.execCommand('copy');el.querySelector('#dwpmsg').textContent='Link copiado!'}};
+  el.querySelector('#dwpreq').onclick=async()=>{const msg=el.querySelector('#dwpmsg');try{const amount=Number(el.querySelector('#dwpamount').value),key=el.querySelector('#dwppix').value.trim(),type=el.querySelector('#dwptype').value;if(amount<Number(d.min_payout||50))throw new Error('O saque mínimo é '+brl(d.min_payout||50)+'.');const x=await sb.rpc('dw_request_payout',{p_amount:amount,p_pix_key:key,p_pix_key_type:type});if(x.error)throw x.error;msg.textContent='Solicitação enviada. Aguarde a análise da equipe.';await loadPartnerPanel()}catch(e){msg.textContent=e.message||'Não foi possível solicitar o saque.'}};
+  el.querySelector('#dwrefresh').onclick=loadPartnerPanel;
+ }catch(e){el.innerHTML='<b>◈ DarkWall Partners</b><p class="sub">Painel indisponível: '+esc(e.message||'erro')+'</p><button class="btn gold" id="dwretry">Tentar novamente</button>';const b=el.querySelector('#dwretry');if(b)b.onclick=loadPartnerPanel}
+}
+async function thumb(file,w=400){const bmp=await createImageBitmap(file);const h=Math.round(bmp.height*w/bmp.width);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);const b=await new Promise(r=>c.toBlob(r,'image/webp',.8));return new File([b],'t_'+file.name.replace(/\.[^.]+$/,'')+'.webp',{type:'image/webp'})}
 
 const crc16=s=>{let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let j=0;j<8;j++)c=(c&0x8000)?((c<<1)^0x1021):(c<<1);c&=0xFFFF}return c.toString(16).toUpperCase().padStart(4,'0')};
 function pixPayload(key,name,city,amt,txid){const t=(i,v)=>i+String(v.length).padStart(2,'0')+v,a=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'');const m=t('00','br.gov.bcb.pix')+t('01',String(key).trim());const p=t('00','01')+t('01','11')+t('26',m)+t('52','0000')+t('53','986')+t('54',Number(amt).toFixed(2))+t('58','BR')+t('59',a(name).toUpperCase().slice(0,25)||'DARKWALL')+t('60',a(city).toUpperCase().slice(0,15)||'BRASIL')+t('62',t('05',txid))+'6304';return p+crc16(p)}
@@ -290,7 +380,7 @@ async function loadVisits(){if(!sb||!isAdmin)return;const r=await sb.from('site_
 function viewOnce(w){if(!w||w.demo||isAdmin)return;let a=[];try{a=JSON.parse(sessionStorage.getItem('dw_sv')||'[]')}catch(e){}if(a.includes(w.id))return;a.push(w.id);try{sessionStorage.setItem('dw_sv',JSON.stringify(a))}catch(e){}bump(w,'views',1)}
 const GA_ID='',CF_TOKEN='';// opcional: Google Analytics (G-XXXXXXX) e/ou Cloudflare Web Analytics (token)
 function loadAnalytics(){if(/^G-[A-Z0-9]{4,}$/.test(GA_ID)){const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',GA_ID)}if(/^[a-f0-9]{20,}$/i.test(CF_TOKEN)){const s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon',JSON.stringify({token:CF_TOKEN}));document.head.appendChild(s)}}
-function srcOf(){try{const u=new URLSearchParams(location.search),p=(u.get('utm_source')||u.get('src')||u.get('ref')||'').toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30);if(p)return p;if(!document.referrer)return'direto';const h=new URL(document.referrer).hostname.toLowerCase().replace(/^(www|m|l|lm|mobile|web)\./,'');if(h===location.hostname.toLowerCase().replace(/^www\./,''))return'direto';const M=[[/instagram\./,'instagram'],[/tiktok\./,'tiktok'],[/facebook\.|^fb\.|^fb\.me$/,'facebook'],[/^t\.co$|twitter\.|^x\.com$/,'x'],[/google\./,'google'],[/whatsapp|^wa\.me$/,'whatsapp'],[/^t\.me$|telegram/,'telegram'],[/youtube\.|youtu\.be/,'youtube'],[/bing\.|duckduckgo|yahoo\./,'busca']];for(const[r,n]of M)if(r.test(h))return n;return h.slice(0,30)}catch(e){return'direto'}}
+function srcOf(){try{const u=new URLSearchParams(location.search),p=(u.get('utm_source')||u.get('src')||u.get('ref')||'').toLowerCase().replace(/[^a-z0-9._-]/g,'').slice(0,30);if(p)return p;const k=sessionStorage.getItem('dw_src');if(k)return k;if(!document.referrer)return'direto';const h=new URL(document.referrer).hostname.toLowerCase().replace(/^(www|m|l|lm|mobile|web)\./,'');if(h===location.hostname.toLowerCase().replace(/^www\./,''))return'direto';const M=[[/pinterest\.|^pin\.it$/,'pinterest'],[/instagram\./,'instagram'],[/tiktok\./,'tiktok'],[/facebook\.|^fb\.|^fb\.me$/,'facebook'],[/^t\.co$|twitter\.|^x\.com$/,'x'],[/google\./,'google'],[/whatsapp|^wa\.me$/,'whatsapp'],[/^t\.me$|telegram/,'telegram'],[/youtube\.|youtu\.be/,'youtube'],[/bing\.|duckduckgo|yahoo\./,'busca']];for(const[r,n]of M)if(r.test(h))return n;return h.slice(0,30)}catch(e){return'direto'}}
 function trackVisit(){if(isAdmin||location.hash==='#admin')return;loadAnalytics();if(!sb)return;try{if(sessionStorage.getItem('dw_v'))return;sessionStorage.setItem('dw_v','1')}catch(e){}const day=bd(0),uq=ls.get('dw_day','')!==day;ls.set('dw_day',day);try{sb.rpc('dw_visit',{p_src:srcOf(),p_unique:uq}).then(()=>{},()=>{})}catch(e){}}
 function trafHtml(){const days=[...Array(14)].map((_,i)=>bd(13-i)),byDay={},bySrc={};
  visits.forEach(r=>{const d=String(r.day).slice(0,10),o=byDay[d]||(byDay[d]={v:0,u:0});o.v+=+r.visits||0;o.u+=+r.uniques||0;bySrc[r.src]=(bySrc[r.src]||0)+(+r.visits||0)});
@@ -303,7 +393,7 @@ function trafHtml(){const days=[...Array(14)].map((_,i)=>bd(13-i)),byDay={},bySr
  <b>🌐 De onde vêm (30 dias)</b>${srcs.length?srcs.map(([s2,n])=>`<div class="row"><span>${esc(s2)}</span><span>${n} · ${Math.round(n/tot*100)}%</span></div>`).join(''):'<p class="sub">Sem dados ainda.</p>'}
  <b>🧮 Totais acumulados</b><div class="stats" style="margin:8px 0"><div><b>${nf(sm('views'))}</b>Visualizações</div><div><b>${nf(sm('favs'))}</b>Curtidas</div><div><b>${nf(sm('downloads'))}</b>Downloads</div><div><b>${nf(sm('shares'))}</b>Shares</div></div>
  <b>🔗 Links para as bios (mostram a origem)</b><div class="lnk">Instagram: <b>${base}?utm_source=instagram</b></div><div class="lnk">TikTok: <b>${base}?utm_source=tiktok</b></div><div class="lnk">Facebook: <b>${base}?utm_source=facebook</b></div><p><button class="btn" data-m="r">↻ Atualizar números</button></p>`}
-const shareUrl=w=>location.origin+location.pathname.replace(/[^/]*$/,'')+'i/'+encodeURIComponent(w.id)+'.html';
+const shareUrl=w=>{const b=location.origin+location.pathname.replace(/[^/]*$/,'')+'i/'+encodeURIComponent(w.id)+'.html',c=localStorage.getItem('dw_partner_code');return c?b+'?imgref='+encodeURIComponent(c):b};
 const fmt=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 function salesSum(){const so=orders.filter(o=>['paid','released'].includes(o.status||'pending'));return{n:so.length,rev:so.reduce((a,o)=>a+(Number(o.price)||0),0)}}
 function rankHtml(){const r=Object.entries(D.sold||{}).sort((a,b)=>b[1]-a[1]).slice(0,10);return r.length?r.map(([id,n])=>{const w=items.find(x=>x.id===id);return `<div class="row"><span>${esc(w?w.title:id)}</span><span>${n} venda${n>1?'s':''}</span></div>`}).join(''):'<p class="sub">Ainda sem vendas liberadas.</p>'}
@@ -347,7 +437,7 @@ const FN=SB_URL+'/functions/v1',PRIV='wallpapers-private',MIN_SALES=2;
 const FNAMES={'create-payment':'bright-worker','order-access':'bright-processor','admin-order':'smooth-responder','mercadopago-webhook':'bright-function'};
 let sb=null;try{if(window.supabase&&/^https:\/\//.test(SB_URL))sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true}})}catch(e){}
 const TO=(p,ms,l)=>Promise.race([Promise.resolve(p),new Promise((_,r)=>setTimeout(()=>r({message:l||'tempo esgotado (conexão lenta ou Supabase indisponível)'}),ms||12000))]);
-async function fn(name,body,jwt){const r=await TO(fetch(FN+'/'+(FNAMES[name]||name),{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(jwt||SB_KEY)},body:JSON.stringify(body)}),20000);let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw {message:j.error||j.message||j.msg||('Erro '+r.status)};return j}
+async function fn(name,body,jwt){let payload=body;if(name==='create-payment'&&body&&typeof body==='object'){payload={...body};try{const a=JSON.parse(localStorage.getItem('dw_share_token_active')||'null');if(a&&a.token)payload.share_token=a.token}catch(e){}}const r=await TO(fetch(FN+'/'+(FNAMES[name]||name),{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(jwt||SB_KEY)},body:JSON.stringify(payload)}),20000);let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw {message:j.error||j.message||j.msg||('Erro '+r.status)};if(name==='create-payment'&&payload&&payload.share_token&&j.code){try{localStorage.removeItem('dw_share_token_active')}catch(e){}}return j}
 const saveOrd=(r,w)=>{const o=ls.get('dw_orders',{});Object.keys(o).forEach(k=>{if(o[k].wid===w.id&&(o[k].st||'pending')==='pending')o[k].sup=1});o[r.code]={wid:w.id,tok:r.token,at:Date.now(),st:'pending',ip:r.init_point||'',pv:r.provider||''};ls.set('dw_orders',o)};
 async function reusePending(w){const m=ls.get('dw_orders',{}),L=Object.keys(m).filter(c=>m[c].wid===w.id&&m[c].ip&&m[c].tok&&(m[c].st||'pending')==='pending').sort((a,b)=>(m[b].at||0)-(m[a].at||0));
  for(const c of L){try{const r=await fn('order-access',{action:'status',code:c,token:m[c].tok});m[c].st=r.status;ls.set('dw_orders',m);if(r.status==='pending')return{code:c,ip:m[c].ip};if(r.status==='paid'||r.status==='released')return{code:c,done:r.status}}catch(e){}}return null}
@@ -393,6 +483,20 @@ function admLayout(v){const P=[...v.querySelectorAll(':scope>.panel')],G={1:'w',
 function rowHtml(w){const i=esc(w.id);if(editId===w.id)return `<div class="row" style="flex-wrap:wrap"><input class="et" value="${esc(w.title)}" placeholder="Legenda" style="flex:1 1 160px"><div class="chk ecs">${CATS.map(c=>`<label class="chip"><input type="checkbox" value="${esc(c)}"${catsOf(w).includes(c)?' checked':''}> ${esc(c)}</label>`).join('')}</div><input class="ep" value="${price(w).toFixed(2)}" style="width:70px"><label><input type="checkbox" class="eg"${w.premium?' checked':''}> Pago</label><span><button class="btn gold" data-a="save" data-id="${i}">Salvar</button> <button class="btn" data-a="cancel" data-id="${i}">Cancelar</button></span></div>`;
  const del=delId===w.id?`<button class="btn gold" data-a="delok" data-id="${i}">Confirmar exclusão</button> <button class="btn" data-a="delno" data-id="${i}">Não</button>`:`<button class="btn" data-a="del" data-id="${i}">Excluir</button>`;
  return `<div class="row mr"><img src="${esc(safeUrl(w.thumb||w.url))}" alt="" loading="lazy"><span class="mi"><b>${w.featured?'★ ':''}${esc(w.title)}</b><br><small class="sub">${esc(catsOf(w).join(', '))} · ${w.premium?brl(price(w)):'Grátis'}${w.premium&&!w.priv?' · <b style="color:#f88" title="O arquivo original está no bucket público">⚠ original público</b>':''}${stl(w)}</small></span><span class="ma"><button class="btn" data-a="star" data-id="${i}">${w.featured?'★ Destaque':'☆ Destacar'}</button><button class="btn ${D.hero===w.id?'gold':''}" data-a="hero" data-id="${i}">${D.hero===w.id?'🎯 No banner':'🎯 Banner'}</button><button class="btn" data-a="edit" data-id="${i}">Editar</button><button class="btn" data-a="tog" data-id="${i}">${w.premium?'→ Grátis':'→ Pago'}</button>${del}</span></div>`}
+async function loadPartnerAdmin(){
+ const status=$('dwadminstatus');if(!status||!isAdmin)return;
+ try{
+  const z=await Promise.all([sb.from('referral_settings').select('*').eq('id',true).maybeSingle(),sb.from('referral_tiers').select('*').order('min_sales'),sb.from('payout_requests').select('id,user_id,amount,pix_key,pix_key_type,status,requested_at').order('requested_at',{ascending:false}).limit(30)]);
+  const sr=z[0],tr=z[1],pr=z[2];if(sr.error)throw sr.error;if(tr.error)throw tr.error;if(pr.error)throw pr.error;
+  const c=sr.data||{};$('dwenabled').checked=!!c.program_enabled;$('dwdays').value=c.attribution_days||30;$('dwhold').value=c.commission_hold_days??7;$('dwmin').value=c.min_payout||50;
+  status.textContent=c.program_enabled?'Programa ativo':'Programa desativado — as indicações não serão atribuídas até ativar.';
+  $('dwtierlist').innerHTML=(tr.data||[]).map(t=>'<div class="panel" style="margin:7px 0;padding:9px"><b>'+esc(t.name)+'</b> · ID '+esc(t.id)+'<div class="row"><label>Nome <input data-tn="'+esc(t.id)+'" value="'+esc(t.name)+'" style="width:100px"></label><label>Vendas <input data-tm="'+esc(t.id)+'" type="number" min="0" value="'+t.min_sales+'" style="width:65px"></label><label>% <input data-tp="'+esc(t.id)+'" type="number" min=".01" max="100" step=".01" value="'+t.commission_pct+'" style="width:65px"></label><label>Ativo <input data-ta="'+esc(t.id)+'" type="checkbox" '+(t.active?'checked':'')+'></label><button class="btn" data-tsave="'+esc(t.id)+'">Salvar nível</button></div></div>').join('')||'Nenhum nível configurado.';
+  $('dwpayouts').innerHTML=(pr.data||[]).map(x=>'<div class="row" style="align-items:flex-start"><span><b>#'+x.id+' · '+brl(x.amount)+'</b><br><small>'+esc(x.pix_key_type)+': '+esc(x.pix_key)+' · '+esc(x.status)+'</small><br><small>'+esc(x.user_id)+'</small></span><span>'+(x.status==='requested'?'<button class="btn" data-payout="'+x.id+'" data-action="approved">Aprovar</button> <button class="btn" data-payout="'+x.id+'" data-action="rejected">Recusar</button>':x.status==='approved'?'<button class="btn gold" data-payout="'+x.id+'" data-action="paid">Marcar pago</button> <button class="btn" data-payout="'+x.id+'" data-action="rejected">Recusar</button>':'')+'</span></div>').join('')||'Nenhuma solicitação até agora.';
+  $('dwcfgsave').onclick=async()=>{try{const r=await sb.rpc('dw_admin_update_partner_settings',{p_program_enabled:$('dwenabled').checked,p_attribution_days:Number($('dwdays').value),p_hold_days:Number($('dwhold').value),p_min_payout:Number($('dwmin').value)});if(r.error)throw r.error;say('Configurações de parceiros salvas ✓');await loadPartnerAdmin()}catch(e){say(e.message||'Falha ao salvar configurações')}};
+  $('dwtierlist').onclick=async e=>{const b=e.target.closest('[data-tsave]');if(!b)return;const id=b.dataset.tsave;try{const r=await sb.rpc('dw_admin_save_partner_tier',{p_id:id,p_name:$('dwtierlist').querySelector('[data-tn="'+id+'"]').value,p_min_sales:Number($('dwtierlist').querySelector('[data-tm="'+id+'"]').value),p_commission_pct:Number($('dwtierlist').querySelector('[data-tp="'+id+'"]').value),p_active:$('dwtierlist').querySelector('[data-ta="'+id+'"]').checked,p_sort_order:(tr.data||[]).find(t=>t.id===id)?.sort_order||0});if(r.error)throw r.error;say('Nível atualizado ✓');await loadPartnerAdmin()}catch(e){say(e.message||'Falha ao salvar nível')}};
+  $('dwpayouts').onclick=async e=>{const b=e.target.closest('[data-payout]');if(!b)return;const note=prompt('Observação administrativa (opcional):')||'';try{const r=await sb.rpc('dw_admin_process_payout',{p_request_id:Number(b.dataset.payout),p_action:b.dataset.action,p_note:note});if(r.error)throw r.error;say('Solicitação atualizada ✓');await loadPartnerAdmin()}catch(e){say(e.message||'Falha ao processar saque')}};
+ }catch(e){status.textContent='Erro ao carregar DarkWall Partners: '+(e.message||'falha')}
+}
 function admin(v){if(!user||!isAdmin)return connectUI(v);if(!admInit){admInit=true;if(pend()){admT='v';ordSt='pending'}}const n=items.length,p=items.filter(w=>w.premium).length,f=items.filter(w=>w.featured).length;
  v.innerHTML=`<p class="sub" id="ms">Conectado como ${esc(user.email)}. As alterações aparecem no site na hora.</p><div class="panel stats"><div><b>${n}</b>Wallpapers</div><div><b>${p}</b>Premium</div><div><b>${salesSum().n}</b>Vendas</div><div><b>${brl(salesSum().rev)}</b>Receita</div></div>
  <div class="panel"><b>Destaques e novidades</b><p class="sub"><b>${f}</b> destaque${f===1?'':'s'} ativo${f===1?'':'s'} agora${f?'':' (nenhum marcado: a home usa as mais recentes)'}. Novidades mostra as mais recentes.</p><p class="sub">🎯 Banner principal: <b>${esc((items.find(x=>x.id===D.hero)||{}).title||'Automático (primeiro destaque)')}</b> ${D.hero?'<button class="btn" id="hauto">Voltar ao automático</button>':''}<br>Para trocar, use o botão 🎯 Banner em qualquer wallpaper da lista abaixo.</p>Destaques: <input id="sf" type="number" min="1" max="30" value="${D.set.nFeat}" style="width:70px"> Novidades: <input id="sn" type="number" min="1" max="60" value="${D.set.nNew}" style="width:70px"> <button class="btn gold" id="ss">Salvar ajustes</button></div>
@@ -403,14 +507,16 @@ function admin(v){if(!user||!isAdmin)return connectUI(v);if(!admInit){admInit=tr
  <div class="panel"><b>📈 Engajamento</b><br>${engHtml()}</div>
  <div class="panel"><b>🔥 Mais vendidos</b>${rankHtml()}</div>
  <div class="panel"><b>💰 Vendas e histórico</b>${ordHtml()}</div>
+ <div class="panel"><b>◈ DarkWall Partners · Administração</b><p class="sub">Ative o programa, configure prazo de atribuição, validação, saque mínimo e percentuais por nível. Alterações afetam novas comissões; percentuais já registrados permanecem congelados.</p><p id="dwadminstatus" class="sub">Carregando configurações…</p><label><input type="checkbox" id="dwenabled"> Programa ativo</label><br><label class="sub">Janela de indicação (dias) <input id="dwdays" type="number" min="1" max="365" value="30" style="width:75px"></label><label class="sub">Validação (dias) <input id="dwhold" type="number" min="0" max="180" value="7" style="width:75px"></label><label class="sub">Saque mínimo (R$) <input id="dwmin" type="number" min="1" step=".01" value="50" style="width:90px"></label><br><button class="btn gold" id="dwcfgsave">Salvar configurações</button><hr style="border:0;border-top:1px solid var(--line)"><b>Níveis e comissões</b><div id="dwtierlist" class="sub">Carregando níveis…</div><hr style="border:0;border-top:1px solid var(--line)"><b>Solicitações de saque</b><div id="dwpayouts" class="sub">Carregando solicitações…</div></div>
  <div class="panel"><b>💳 Mercado Pago (recebimento)</b><p class="sub">Cole as credenciais da conta que vai receber. Ficam guardadas no servidor, nunca neste arquivo, e não são mostradas de volta.</p><p class="sub" id="mps">Carregando status…</p><input id="mat" type="password" autocomplete="off" placeholder="Access Token (APP_USR-… ou TEST-…)" style="width:100%;box-sizing:border-box"><input id="mws" type="password" autocomplete="off" placeholder="Assinatura secreta do webhook" style="width:100%;box-sizing:border-box"><input id="msu" placeholder="Endereço do site (https://…)" value="${esc(location.origin+location.pathname.replace(/[^/]*$/,'').replace(/\/$/,''))}" style="width:100%;box-sizing:border-box"><p class="sub">URL do webhook (cole no painel do Mercado Pago):<br><b style="word-break:break-all;color:var(--gold)">${esc(FN+'/'+(FNAMES['mercadopago-webhook']||'mercadopago-webhook'))}</b></p><a class="sl" href="https://www.mercadopago.com.br/developers/panel/app" target="_blank" rel="noopener">Abrir credenciais no Mercado Pago</a> <button class="btn gold" id="mpv">Salvar credenciais</button> <button class="btn" id="mpc">Verificar integração</button><p class="sub" id="mpr" role="status"></p><hr style="border:0;border-top:1px solid var(--line)"><b>Pix manual e liberação excepcional</b><br><select id="pt">${[['cpf','CPF/CNPJ'],['tel','Telefone'],['email','E-mail'],['evp','Chave aleatória']].map(([k,l])=>`<option value="${k}"${cfg&&cfg.type===k?' selected':''}>${l}</option>`).join('')}</select><input id="pk" placeholder="Chave Pix" value="${esc(cfg&&cfg.key||'')}"><input id="pn" placeholder="Nome do recebedor" value="${esc(cfg&&cfg.name||'')}"><input id="pc2" placeholder="Cidade" value="${esc(cfg&&cfg.city||'')}"><input id="pw" placeholder="WhatsApp com DDD (5521999999999)" value="${esc(cfg&&cfg.whats||'')}"><br><button class="btn gold" id="ps">Salvar Pix</button><hr style="border:0;border-top:1px solid var(--line)"><input id="rc" placeholder="Código do pedido (DWXXXXX)"><button class="btn gold" id="rb">Liberar pedido</button></div>
  <div class="panel"><b>🏷 Categorias</b>${CATS.map((c,i)=>`<div class="row"><span>${esc(c)} · ${items.filter(w=>catsOf(w).includes(c)).length}</span><span><button class="btn" data-k="up" data-n="${i}">↑</button> <button class="btn" data-k="ren" data-n="${i}">Renomear</button> <button class="btn" data-k="rm" data-n="${i}">Excluir</button></span></div>`).join('')}<input id="nc" placeholder="Nova categoria"> <button class="btn gold" id="ncb">+ Criar</button></div>
  <div class="panel"><b>Gerenciar wallpapers</b><input id="mq" type="search" placeholder="🔍 Buscar por título ou categoria…" value="${esc(admQ)}" style="width:100%;box-sizing:border-box"><div class="chk" id="mgc"></div><div id="mgl"></div></div><div class="panel"><button class="btn" id="gx">Sair</button></div>`;
  admLayout(v);
+ loadPartnerAdmin();
  if($('hauto'))$('hauto').onclick=()=>run(async()=>{need();D.hero=null;await commit()},'Banner automático ✓');
  $('ncb').onclick=()=>run(async()=>{const n=cleanCat($('nc').value);if(!n)throw {message:'Digite o nome.'};if(CATS.some(c=>c.toLowerCase()===n.toLowerCase()))throw {message:'Essa categoria já existe.'};CATS.push(n);D.cats=CATS;await commit()},'Categoria criada ✓');
  $('gx').onclick=async()=>{await sb.auth.signOut();user=null;isAdmin=false;owner=false;orders=[];tab='home';render()};
- $('ss').onclick=()=>{say('Publicando…');run(async()=>{D.set={nFeat:Math.min(30,Math.max(1,parseInt($('sf').value)||8)),nNew:Math.min(60,Math.max(1,parseInt($('sn').value)||12))};await commit()})};
+ $('ss').onclick=()=>{say('Publicando…');run(async()=>{D.set={...D.set,nFeat:Math.min(30,Math.max(1,parseInt($('sf').value)||8)),nNew:Math.min(60,Math.max(1,parseInt($('sn').value)||12))};await commit()})};
  $('ab').onclick=()=>run(async()=>{const fs=[...$('af').files],cs=[...document.querySelectorAll('#acs input:checked')].map(i=>i.value);if(!fs.length)throw {message:'Escolha imagens.'};if(!cs.length)throw {message:'Marque ao menos uma categoria.'};
   const nw=[];for(let i=0;i<fs.length;i++){say('Enviando '+(i+1)+'/'+fs.length+'…');const id='w_'+Date.now().toString(36)+i;
    need();const pr=$('ap').checked,T=await up('img/'+id+'_t.jpg',await shrink(fs[i],400,.8,pr));let U,P;if(pr){U=await up('img/'+id+'_p.jpg',await shrink(fs[i],1080,.7,true));P='orig/'+id+'.jpg';await up(P,await shrink(fs[i],3840,.9,false,true),PRIV)}else U=await up('img/'+id+'.jpg',await shrink(fs[i],1440,.88));
@@ -532,7 +638,25 @@ async function claimLocal(){
     if(m[c].cl||!m[c].tok)continue;
     try{await fn('order-access',{action:'claim',code:c,token:m[c].tok});m[c].cl=1;ch=true}catch(e){}}
   if(ch)ls.set('dw_orders',m)}
+function rememberReferral(){try{const code=(new URLSearchParams(location.search).get('ref')||'').trim();if(code&&/^DW[A-Z0-9]{5,12}$/i.test(code))localStorage.setItem('dw_ref_pending',code.toUpperCase())}catch(e){}}
+async function processReferral(){try{const code=localStorage.getItem('dw_ref_pending');if(!code||!user||!sb)return;const r=await sb.rpc('dw_register_referral',{p_referral_code:code});if(!r.error&&r.data?.ok)localStorage.removeItem('dw_ref_pending');else if(!r.error&&r.data?.reason==='program_disabled')localStorage.removeItem('dw_ref_pending')}catch(e){console.warn('Referral attribution:',e)}}
+async function cachePartnerCode(){try{localStorage.removeItem('dw_partner_code');if(!user||!sb)return;const r=await sb.from('profiles').select('referral_code').eq('id',user.id).maybeSingle();if(!r.error&&r.data&&r.data.referral_code)localStorage.setItem('dw_partner_code',r.data.referral_code)}catch(e){}}
+async function captureImageReferral(){
+ try{
+  const q=new URLSearchParams(location.search),code=(q.get('imgref')||'').trim().toUpperCase(),m=location.hash.match(/^#img=(.+)$/);
+  if(!/^DW[A-Z0-9]{5,12}$/.test(code)||!m||!sb)return;
+  const wid=decodeURIComponent(m[1]);
+  let v=localStorage.getItem('dw_share_visitor');if(!v){v=crypto.randomUUID();localStorage.setItem('dw_share_visitor',v)}
+  const old=JSON.parse(localStorage.getItem('dw_share_token_active')||'null');
+  if(old&&old.code===code&&old.wid===wid&&old.token)return;
+  const r=await sb.rpc('dw_track_share_click',{p_referral_code:code,p_wallpaper_id:wid,p_visitor_key:v});
+  if(r.error)throw r.error;
+  if(r.data&&r.data.ok&&r.data.token)localStorage.setItem('dw_share_token_active',JSON.stringify({code,wid,token:r.data.token,at:Date.now()}));
+ }catch(e){console.warn('Atribuição de imagem:',e)}
+}
+rememberReferral();captureImageReferral();
 async function afterLogin(){
+  await processReferral();await cachePartnerCode();
   try{await claimLocal();await syncOwned()}catch(e){}
   if(items.length)render()}
 function resume(n){
@@ -550,7 +674,7 @@ checkAdmin=async function(){await _ca();if(user){try{await claimLocal();await sy
 sb.auth.onAuthStateChange((ev,s)=>{
   if((ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&s&&s.user){
     setTimeout(async()=>{user=s.user;await afterLogin();resume();if(items.length)render()},0)}
-  if(ev==='SIGNED_OUT'){setTimeout(()=>{owned=[];ls.set('dw_owned',[])},0)}});
+  if(ev==='SIGNED_OUT'){setTimeout(()=>{owned=[];ls.set('dw_owned',[]);try{localStorage.removeItem('dw_partner_code')}catch(e){}},0)}});
 
 /* 3) Login (Google, Facebook, link por e-mail) */
 async function oauth(p,wid){
@@ -747,14 +871,25 @@ hd.onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.datas
  else if(k==='p'){go0();lib='pro';render();scrollTo(0,0)}else if(k==='f'){tab='fav';render();scrollTo(0,0)}
  else if(k==='s'){if(tab!=='home'){go0();render()}$('q').focus()}};
 const fl=document.createElement('div');fl.id='dwfl';
-fl.innerHTML=[['all','Todos'],['free','Grátis'],['pro','Premium']].map(([k,l])=>`<button class="chip" data-l="${k}">${l}</button>`).join('')+'<select id="dwsort" aria-label="Ordenar" style="display:none"><option value="new">Mais recentes</option><option value="pop">Mais populares</option></select>';
+fl.innerHTML='<div id="dwcatfilter" class="dw-filter-grid" role="group" aria-label="Filtrar wallpapers"></div><select id="dwsort" aria-label="Ordenar" style="display:none"><option value="new">Mais recentes</option><option value="pop">Mais populares</option></select>';
 $('cats').insertAdjacentElement('afterend',fl);
-fl.onclick=e=>{const b=e.target.closest('[data-l]');if(b){lib=b.dataset.l;render()}};
+function filterTile(value,label,w,count,kind){const image=w&&(w.thumb||w.url);const style=image?'style="'+bg({url:image})+'"':'';return '<button type="button" class="dw-filter-tile '+(kind||'')+'" data-filter="'+esc(value)+'" '+style+' aria-label="Filtrar '+esc(label)+'"><span>'+esc(label)+'</span><small>'+count+' wallpapers</small></button>'}
+function paintFilterTiles(){const box=$('dwcatfilter');if(!box)return;const A=all();let html='';
+ const free=A.filter(w=>!w.premium),pro=A.filter(w=>!!w.premium);
+ html+=filterTile('scope:all','Todas',A[0],A.length,'dw-all');
+ html+=filterTile('scope:free','Grátis',free[0],free.length,'dw-free');
+ html+=filterTile('scope:pro','Premium',pro[0],pro.length,'dw-pro');
+ CATS.forEach(c=>{const list=A.filter(w=>catsOf(w).includes(c));html+=filterTile('cat:'+c,c,list[0],list.length,'dw-category')});
+ box.innerHTML=html;
+}
+paintFilterTiles();
+fl.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-filter]');if(!b)return;const v=b.dataset.filter;if(v==='scope:all'){lib='all';cat='Todas'}else if(v==='scope:free'){lib='free';cat='Todas'}else if(v==='scope:pro'){lib='pro';cat='Todas'}else if(v.indexOf('cat:')===0){lib='all';cat=v.slice(4)}render()});
 fl.onchange=e=>{if(e.target.id==='dwsort'){sortBy=e.target.value;render()}};
 function hdrSync(){hd.querySelectorAll('.lk').forEach(b=>{const k=b.dataset.h,on=(k==='x'&&tab==='home'&&lib==='all')||(k==='p'&&tab==='home'&&lib==='pro')||(k==='f'&&tab==='fav');b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
- fl.style.display=tab==='home'?'flex':'none';fl.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===lib))}
+ fl.style.display=tab==='home'?'flex':'none';const val=lib==='free'?'scope:free':lib==='pro'?'scope:pro':(cat&&cat!=='Todas'?'cat:'+cat:'scope:all');fl.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('on',b.dataset.filter===val));}
 function sortSync(){const g=$('view').querySelector(':scope>.grid'),s=$('dwsort');s.style.display=g?'':'none';s.value=sortBy;
  if(g&&sortBy==='pop')[...g.children].sort((a,b)=>sc(byId(b.dataset.id)||{})-sc(byId(a.dataset.id)||{})).forEach(c=>g.appendChild(c))}
+const _applyFilterData=applyData;applyData=function(d){_applyFilterData(d);paintFilterTiles()};
 const _rm=renderMain;renderMain=function(){$('view').classList.remove('dws');_rm();hdrSync();sortSync()};
 if($('view').textContent.indexOf('Carregando')>-1)$('view').innerHTML='<div class="grid">'+'<div class="dwsk"></div>'.repeat(8)+'</div>';
 const _home=home;home=function(v){_home(v);
@@ -775,12 +910,14 @@ function det(){const w=cur;if(!w)return;let b=$('dwdet');if(!b){b=document.creat
 const _shop=shop;shop=function(v){_shop(v);if(user)acct(v)};
 function acct(v){[...v.children].forEach(c=>c.style.display='none');
  const A=all(),own=A.filter(w=>owned.includes(w.id)),fv=A.filter(w=>favs.includes(w.id)),m=ls.get('dw_orders',{}),cs=Object.keys(m).filter(c=>!(m[c].sup&&['pending','rejected','cancelled'].includes(m[c].st||'pending'))).sort((a,b)=>(m[b].at||0)-(m[a].at||0)),pre=own.filter(w=>w.premium),
- T=[['col','Minha coleção',fv.length],['dl','Meus downloads',own.length],['buy','Minhas compras',cs.length],['pre','Premium',pre.length],['acc','Minha conta']],
+ T=[['col','Minha coleção',fv.length],['dl','Meus downloads',own.length],['buy','Minhas compras',cs.length],['pre','Premium',pre.length],['acc','Minha conta'],['partners','◈ Parceiros']],
  G=(l,t)=>l.length?`<div class="grid">${l.map(card).join('')}</div>`:`<div class="empty">${t}</div>`;let b='';
  if(acT==='col')b=G(fv,'Toque em ♡ para montar sua coleção.');else if(acT==='dl')b=G(own,'Nenhum arquivo liberado ainda.');else if(acT==='pre')b=G(pre,'Você ainda não adquiriu wallpapers premium.');
  else if(acT==='buy')b=cs.length?cs.map(c=>{const x=m[c],w=A.find(i=>i.id===x.wid),s=x.st||'pending';return `<div class="row dwo"><span><b>${esc(c)}</b> · ${esc(w?w.title:'—')}<br><small class="sub">${w?brl(price(w)):'—'} · ${x.at?fmt(x.at):'—'}</small></span><span class="bdg ${esc(s)}">${ST[s]||esc(s)}</span>${s==='pending'?`<button class="btn gold" data-pay="${esc(c)}">Pagar</button>`:''}<button class="btn" data-ro="${esc(c)}">Ver status</button>${['pending','rejected','cancelled'].includes(s)?`<button class="btn" data-del="${esc(c)}">Excluir</button>`:''}</div>`}).join(''):'<div class="empty">Nenhuma compra registrada.</div>';
+ else if(acT==='partners')b=`<div class="panel" id="dwpartner-account"><b>◈ DarkWall Partners</b><p class="sub">Carregando seu painel de indicações…</p></div>`;
  else{const md=user.user_metadata||{},av=safeUrl(md.avatar_url||md.picture||'');b=`<div class="panel"><div style="display:flex;gap:14px;align-items:center">${av?`<img class="dwav" src="${esc(av)}" alt="">`:'<div class="dwav"></div>'}<div><b>${esc(md.full_name||md.name||'Minha conta')}</b><br><span class="sub">${esc(user.email||'')}</span><br><span class="sub">Login: ${esc((user.app_metadata&&user.app_metadata.provider)||'e-mail')}</span></div></div><p><button class="btn" id="dwso">Sair</button></p></div>`}
- v.insertAdjacentHTML('beforeend',`<div class="dwtabs" role="tablist">${T.map(t=>`<button class="chip ${acT===t[0]?'on':''}" data-at="${t[0]}" role="tab" aria-selected="${acT===t[0]}">${t[1]}${t[2]!=null?`<i>${t[2]}</i>`:''}</button>`).join('')}</div>${b}`)}
+ v.insertAdjacentHTML('beforeend',`<div class="dwtabs" role="tablist">${T.map(t=>`<button class="chip ${acT===t[0]?'on':''}" data-at="${t[0]}" role="tab" aria-selected="${acT===t[0]}">${t[1]}${t[2]!=null?`<i>${t[2]}</i>`:''}</button>`).join('')}</div>${b}`);
+ if(acT==='partners')loadPartnerPanel()}
 $('view').addEventListener('click',async e=>{const t=e.target.closest('[data-at]');if(t){acT=t.dataset.at;render();return}
  if(e.target.id==='dwso'){try{await sb.auth.signOut()}catch(x){}user=null;isAdmin=false;owner=location.hash==='#admin';orders=[];owned=[];ls.set('dw_owned',[]);ls.set('dw_orders',{});tab='home';render();return}
  const k=e.target.closest('[data-bk]');if(k)bulk(k.dataset.bk)});
@@ -847,6 +984,18 @@ render();
   const n=((D.sold||{})[w.id])|0;
   if(w.premium&&n>=MIN_SALES)ch.insertAdjacentHTML('beforeend','<span class="dwhot">🔥 '+n+' vendas</span>');
   if(w.premium&&!unl(w))ch.insertAdjacentHTML('afterend','<div class="dwtr"><span>🔒 Pagamento seguro pelo Mercado Pago (Pix ou cartão)</span><span>⚡ Liberação automática após a aprovação</span><span>📱 Fica na sua conta: baixe em qualquer aparelho</span></div>')}
+
+// DarkWall UI polish: move social links below the free/premium library and add partner entry flow.
+const _homeSocial=home,socialNode=$('soch');
+home=function(v){_homeSocial(v);const libSec=[...v.querySelectorAll('.sec')].find(s=>s.querySelector('.two .lib'));if(socialNode&&libSec)libSec.insertAdjacentElement('afterend',socialNode)};
+if(socialNode){socialNode.style.justifyContent='center';socialNode.style.textAlign='center';socialNode.style.width='100%'}
+render();
+window.addEventListener('dw:partners',function(){
+ let account=$('dwacc');
+ if(account&&/Minha conta/.test(account.textContent)){account.click();setTimeout(()=>{const p=document.querySelector('[data-at="partners"]');if(p)p.click()},220)}
+ else{try{sessionStorage.setItem('dw_join_partners','1')}catch(e){}if(window.dwLogin)window.dwLogin()}
+});
+if(sb&&sb.auth)sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'&&s&&s.user){setTimeout(()=>{let join=false;try{join=sessionStorage.getItem('dw_join_partners')==='1';if(join)sessionStorage.removeItem('dw_join_partners')}catch(e){}if(join){const account=$('dwacc');if(account)account.click();setTimeout(()=>{const p=document.querySelector('[data-at="partners"]');if(p)p.click()},220)}},700)}});
 })();
 </script>
 <!--dw-ordem-->
@@ -977,6 +1126,10 @@ addEventListener('beforeunload',function(e){if(dirty||saving){e.preventDefault()
  <script src="dw-midia.js"></script>
 <script src="dw-troca.js"></script>
 <script src="dw-engajar.js"></script>
+ <script src="dw-aviso.js"></script>
+<script src="dw-seo.js"></script>
+<script src="dw-editor-core.js"></script>
+<script src="dw-editor.js"></script>
  <!--/dw-social-->
 <!--dw-social-->
 <script id="dw-social">
