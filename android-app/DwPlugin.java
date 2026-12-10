@@ -178,7 +178,14 @@ public class DwPlugin extends Plugin {
                 }
                 String mime = getContext().getContentResolver().getType(uri);
                 if (mime == null || !mime.startsWith("video/")) mime = "video/mp4";
-                copy = new File(getContext().getCacheDir(), "dw-video-" + System.currentTimeMillis() + ".mp4");
+                String ext = "mp4";
+                if (name != null && name.lastIndexOf('.') > 0) {
+                    String candidate = name.substring(name.lastIndexOf('.') + 1).toLowerCase();
+                    if (candidate.matches("mp4|webm|mov|3gp|m4v|mkv|avi")) ext = candidate;
+                }
+                if ("video/webm".equals(mime)) ext = "webm";
+                else if ("video/quicktime".equals(mime)) ext = "mov";
+                copy = new File(getContext().getCacheDir(), "dw-video-" + System.currentTimeMillis() + "." + ext);
                 try (InputStream in = getContext().getContentResolver().openInputStream(uri);
                      OutputStream out = new FileOutputStream(copy)) {
                     if (in == null) throw new Exception("Não foi possível ler o vídeo selecionado.");
