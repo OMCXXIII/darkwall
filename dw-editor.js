@@ -96,7 +96,7 @@ async function exportNow(){
  }catch(e){msg('Não foi possível exportar: '+(e.message||'erro'))}
 }
 async function projects(){
- try{projectsCache=await S.listar()}catch(e){msg(e.message);return}
+ try{S.doc.name=String($('[data-name]').value||'Meu projeto');await S.salvar();projectsCache=await S.listar()}catch(e){msg(e.message);return}
  var h='<h2>Meus projetos salvos neste aparelho</h2><p class="hint">Os projetos ficam no armazenamento local deste navegador ou dispositivo.</p>';
  if(!projectsCache.length)h+='<p class="hint">Nenhum projeto salvo ainda. Use Salvar para guardar seu trabalho.</p>';
  h+=projectsCache.map(function(p){return '<div class="project"><img class="thumb" src="'+(p.thumbnail||'')+'" alt="Prévia do projeto"><div class="meta"><b>'+esc(p.name)+'</b><span class="hint">'+new Date(p.updatedAt||p.at||Date.now()).toLocaleString('pt-BR')+' · '+p.width+'×'+p.height+'</span></div><button data-project-open="'+p.id+'">Abrir</button><button data-project-delete="'+p.id+'">Excluir</button></div>'}).join('');
@@ -155,6 +155,7 @@ function input(e){
 function change(e){
  var t=e.target,d=t.dataset||{};
  if(d.file!==undefined&&t.files&&t.files.length){importFiles(t.files);t.value='';return}
+ if(d.name!==undefined){S.commit();return}
  if(d.prop){S.commit();draw();panel();return}
  if(d.size){if(d.size==='custom')return;var v=d.size.split(',').map(Number);S.doc.width=S.doc.w=v[0];S.doc.height=S.doc.h=v[1];S.commit();draw();panel();return}
  if(d.layerLabel!==undefined){S.commit();panel();return}
