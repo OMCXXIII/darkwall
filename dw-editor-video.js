@@ -85,7 +85,7 @@ async function applyVideoExport(){
   if(!(root.Capacitor&&typeof root.Capacitor.isNativePlatform==='function'&&root.Capacitor.isNativePlatform()))throw new Error('A aplicação direta está disponível no aplicativo Android.');
   var C=root.Capacitor,plugin=(C.Plugins&&C.Plugins.DwWallpaper)||(C.registerPlugin&&C.registerPlugin('DwWallpaper'));
   if(!plugin||typeof plugin.apply!=='function')throw new Error('Integração de wallpaper não disponível nesta versão do Android.');
-  if(p.blob.size>90*1024*1024)throw new Error('O vídeo ultrapassa o limite de 90 MB para aplicar como wallpaper.');
+  if(p.blob.size>40*1024*1024)throw new Error('O vídeo ultrapassa o limite de 40 MB para aplicar como wallpaper. Exporte em resolução ou duração menor.');
   await plugin.apply({url:await blobDataUrl(p.blob),type:'mp4'});
   say('Vídeo enviado ao Android. Confirme a tela de aplicação do wallpaper animado.');
  }catch(e){say('Não foi possível aplicar o vídeo: '+(e.message||'erro'))}
