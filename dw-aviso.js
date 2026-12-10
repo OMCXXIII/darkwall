@@ -6,7 +6,7 @@ var view=document.getElementById('view');if(!view)return;
 
 var wrap=document.createElement('div');
 wrap.id='dwapp-wrap';
-wrap.innerHTML='<button type="button" class="chip" aria-haspopup="dialog">📱 Baixar app Android</button><button type="button" class="chip" id="dwpartner-entry">◈ Parceiros</button>';
+wrap.innerHTML='<button type="button" class="chip" aria-haspopup="dialog">📱 Baixar app Android</button><button type="button" class="chip" id="dwpartner-entry" aria-label="Parceiros. Ganhe até 30% de comissão por venda de wallpaper">◈ Parceiros</button>';
 view.parentNode.insertBefore(wrap,view);
 wrap.querySelector('#dwpartner-entry').addEventListener('click',function(){window.dispatchEvent(new CustomEvent('dw:partners'))});
 
