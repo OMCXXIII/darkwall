@@ -2,7 +2,9 @@
    Carregado por último. Correções de layout feitas aqui (sem mexer no index.html):
    - O filtro (#dwfl) voltou a ser uma fileira de chips, sem miniaturas.
    - Filtro e botões só aparecem na aba Início (antes invadiam Admin e o painel do usuário).
-   - Ordem: filtro -> [Baixar app] [Parceiros] -> conteúdo. No app, só "Parceiros" (o app já está instalado). */
+   - Ordem: filtro -> [Baixar app] [Parceiros] -> conteúdo. No app, só "Parceiros" (o app já está instalado).
+   - Admin: cada painel agora é ligado à sua aba (Conteúdo/Vendas/Desempenho/Config) pelo TÍTULO, não pela posição.
+     Antes, o painel "Partners · Administração" deslocou as posições e o "Gerenciar wallpapers" ficou visível em todas as abas. */
 (function(){
 var APP=!!window.Capacitor;
 var APK='https://github.com/OMCXXIII/darkwall/releases/latest/download/darkwall.apk';
@@ -63,4 +65,23 @@ if(!APP){
  go.onclick=function(){if(!ok.checked)return;location.href=APK;fecha()};
  marca();
 }
+})();
+
+/* ───────── admin: abas por título do painel (não por posição) ───────── */
+(function(){
+if(typeof admLayout!=='function'||typeof mgRefresh!=='function'){console.warn('[DarkWall] admin: módulos base não encontrados');return}
+var ABAS=[[/^Destaques e novidades/,'w'],[/^Adicionar wallpaper/,'w'],[/Tráfego do site/,'t'],[/Engajamento/,'t'],[/Mais vendidos/,'t'],[/Vendas e hist/,'v'],[/DarkWall Partners/,'c'],[/Mercado Pago/,'c'],[/Categorias/,'w'],[/^Gerenciar wallpapers/,'w']];
+function titulo(p){var b=p.querySelector('b');return b?b.textContent.trim():''}
+function aba(p){var t=titulo(p);for(var i=0;i<ABAS.length;i++)if(ABAS[i][0].test(t))return ABAS[i][1];return null}
+admLayout=function(v){
+ var P=[].slice.call(v.querySelectorAll(':scope>.panel')),ger=null,prim=null;
+ P.forEach(function(p){var k=aba(p);
+  if(k){p.style.display=k===admT?'':'none';if(!prim)prim=p}
+  if(/^Gerenciar wallpapers/.test(titulo(p)))ger=p});
+ var tb=document.createElement('div');tb.className='chk';
+ tb.innerHTML=[['w','🖼 Conteúdo'],['v','💰 Vendas'+(pend()?' ('+pend()+')':'')],['t','📊 Desempenho'],['c','⚙ Config']].map(function(a){return '<button class="chip '+(admT===a[0]?'on':'')+'" data-m="t" data-v="'+a[0]+'">'+a[1]+'</button>'}).join('');
+ if(prim){v.insertBefore(tb,prim);if(ger)v.insertBefore(ger,prim)}else v.appendChild(tb);
+ var mq=$('mq');if(mq)mq.oninput=function(e){admQ=e.target.value;admN=24;mgRefresh()};
+ mgRefresh()};
+try{if(tab==='adm'&&typeof render==='function')render()}catch(e){}
 })();
