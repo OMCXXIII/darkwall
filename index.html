@@ -319,7 +319,7 @@ async function loadPartnerPanel(){
   <hr style="border-color:var(--line);margin:14px 0"><b>Solicitar saque via Pix</b>
   <p class="sub">Mínimo: ${brl(d.min_payout||50)}. A solicitação será analisada pela administração.</p>
   <input id="dwpamount" type="number" min="${Number(d.min_payout||50)}" step=".01" placeholder="Valor em R$">
-  <select id="dwptype"><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="tel">Telefone</option><option value="evp">Chave aleatória</option></select>
+  <select id="dwptype"><option value="cpf">CPF</option><option value="cnpj">CNPJ</option><option value="email">E-mail</option><option value="phone">Telefone</option><option value="random">Chave aleatória</option></select>
   <input id="dwppix" placeholder="Sua chave Pix" style="width:100%;box-sizing:border-box">
   <button class="btn" id="dwpreq">Solicitar saque</button><p class="sub" id="dwpmsg"></p>
   <button class="btn" id="dwrefresh">Atualizar painel</button>`;
