@@ -25,8 +25,10 @@ document.addEventListener('click',function(e){var t=e.target.closest&&e.target.c
  if(t.dataset.seo)return abrir(t.dataset.seo);ev('select_package',{item_list_id:t.dataset.pk})},true);
 
 /* Eventos adicionais GA4 (somente adição; não alteram fluxo de compra) */
-var _tf=toggleFav;toggleFav=function(id){var r=_tf.apply(this,arguments),w=all().find(function(x){return x.id===id});if(w&&favs.indexOf(id)>-1)ev('add_to_favorites',it(w));return r};
-var _pk=typeof pkOpen==='function'?pkOpen:null;if(_pk)pkOpen=function(id){var r=_pk.apply(this,arguments);ev('view_package',{item_list_id:id});return r};
+/* lista de desejos: o botão já mudou o texto quando o clique chega ao document */
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('button');if(t&&cur&&t.textContent==='★ Na lista de desejos')ev('add_to_favorites',it(cur))});
+/* pkOpen é interno do dw-pacotes.js: mede pelo clique que abre o pacote */
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-pk],[data-pkopen]');if(t)ev('view_package',{item_list_id:t.dataset.pk||t.dataset.pkopen})},true);
 document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('#cats [data-c]');if(c&&c.dataset.c&&c.dataset.c!=='Todas')ev('view_category',{item_list_name:c.dataset.c})},true);
 /* purchase: só após status confirmado (paid/released) pelo servidor; 1 vez por pedido (dedupe em localStorage) */
 if(typeof fn==='function'){var _fn=fn;fn=async function(name,body){var r=await _fn.apply(this,arguments);
