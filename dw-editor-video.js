@@ -50,7 +50,7 @@ function build(){
 <p class="muted">O vídeo original permanece intacto. A exportação usa MP4 quando disponível ou WebM como alternativa.</p></aside></main>
 <footer><span data-vmsg role="status">Importe um vídeo para habilitar as ferramentas.</span></footer>`
  document.body.appendChild(overlay);
- overlay.addEventListener('click',function(e){var d=e.target.dataset||{};if(d.vclose!==undefined)cleanup();if(d.vtab){overlay.querySelectorAll('[data-vtab]').forEach(function(b){b.classList.toggle('active',b.dataset.vtab===d.vtab)});overlay.querySelectorAll('[data-vsection]').forEach(function(s){s.classList.toggle('active',s.dataset.vsection===d.vtab)})}if(d.vfilterPick!==undefined){$('[data-vfilter]').value=d.vfilterPick;if(video)video.style.filter=d.vfilterPick==='none'?'none':d.vfilterPick;overlay.querySelectorAll('[data-vfilter-pick]').forEach(function(b){b.classList.toggle('active',b.dataset.vfilterPick===d.vfilterPick)})}if(d.vsave!==undefined){say('O vídeo original já permanece no aparelho. Exporte para salvar a edição.');}if(d.vpick!==undefined)chooseVideo();if(d.vplay!==undefined)playSegment();if(d.vcover!==undefined)cover();if(d.vexport!==undefined)exportVideo()});
+ overlay.addEventListener('click',function(e){var d=e.target.dataset||{};if(d.vclose!==undefined)cleanup();if(d.vtab){overlay.querySelectorAll('[data-vtab]').forEach(function(b){b.classList.toggle('active',b.dataset.vtab===d.vtab)});overlay.querySelectorAll('[data-vsection]').forEach(function(s){s.classList.toggle('active',s.dataset.vsection===d.vtab)})}if(d.vfilterPick!==undefined){$('[data-vfilter]').value=d.vfilterPick;if(video)video.style.filter=d.vfilterPick==='none'?'none':d.vfilterPick;overlay.querySelectorAll('[data-vfilter-pick]').forEach(function(b){b.classList.toggle('active',b.dataset.vfilterPick===d.vfilterPick)})}if(d.vsave!==undefined){say('O vídeo original já permanece no aparelho. Exporte para salvar a edição.');}if(d.vpick!==undefined)chooseVideo();if(d.vplay!==undefined)playSegment();if(d.vcover!==undefined)cover();if(d.vexport!==undefined)exportVideo();if(d.vmodalClose!==undefined){var m=$('[data-vexport-dialog]');if(m)m.remove();pendingVideoExport=null}if(d.vsave!==undefined)saveVideoExport();if(d.vapply!==undefined)applyVideoExport()});
  overlay.addEventListener('change',function(e){var d=e.target.dataset||{};if(d.vfile!==undefined&&e.target.files[0])openFile(e.target.files[0]);if(d.vspeed&&video)video.playbackRate=Number(e.target.value);if(d.vmute&&video)video.muted=e.target.checked});
  overlay.addEventListener('input',function(e){var d=e.target.dataset||{};if(!video)return;if(d.vseek!==undefined){video.currentTime=Number(e.target.value)}if(d.vin!==undefined){var n=Math.min(Number(e.target.value),Number($('[data-vout]').value)-.1);e.target.value=n;video.currentTime=n; $('[data-vstart]').textContent=fmt(n)}if(d.vout!==undefined){var n=Math.max(Number(e.target.value),Number($('[data-vin]').value)+.1);e.target.value=n;$('[data-vend]').textContent=fmt(n)}if(d.vvolume!==undefined)video.volume=Number(e.target.value)});
 }
@@ -61,6 +61,35 @@ async function playSegment(){if(!video)return;var r=range();repeatLeft=Number($(
 function cover(){if(!video)return;var c=document.createElement('canvas'),w=video.videoWidth,h=video.videoHeight,k=Math.min(1,1920/Math.max(w,h));c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(video,0,0,c.width,c.height);c.toBlob(function(b){if(!b)return;download(b,(file.name.replace(/.[^.]+$/,'')||'video')+'-capa.png')},'image/png')}
 function blobDataUrl(b){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(r.result)};r.onerror=function(){no(new Error('Não foi possível preparar o vídeo para salvar.'))};r.readAsDataURL(b)})}
 async function download(b,n){var native=root.Capacitor&&typeof root.Capacitor.isNativePlatform==='function'&&root.Capacitor.isNativePlatform(),p=native&&root.Capacitor.Plugins&&root.Capacitor.Plugins.DwWallpaper,saveError=null;if(p&&typeof p.saveMedia==='function'){try{await p.saveMedia({data:await blobDataUrl(b),fileName:n,mimeType:b.type||'application/octet-stream'});say('Arquivo salvo em Downloads > DarkWall Studio ✓');return}catch(e){saveError=e}}if(native&&root.navigator.share){try{var f=new File([b],n,{type:b.type||'video/webm'});if(!root.navigator.canShare||root.navigator.canShare({files:[f]})){await root.navigator.share({files:[f],title:'DarkWall Studio',text:'Vídeo exportado no DarkWall Studio'});say('Vídeo enviado para compartilhamento ✓');return}}catch(e){if(e&&e.name==='AbortError')throw new Error('Compartilhamento cancelado. O vídeo não foi salvo.');saveError=e}}if(native&&saveError)throw new Error('Falha ao salvar no aparelho: '+(saveError.message||'erro'));var u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=n;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},15000)}
+var pendingVideoExport=null;
+function showExportChoices(blob,name,mime){
+ pendingVideoExport={blob:blob,name:name,mime:mime};
+ var old=$('[data-vexport-dialog]');if(old)old.remove();
+ var native=root.Capacitor&&typeof root.Capacitor.isNativePlatform==='function'&&root.Capacitor.isNativePlatform();
+ var canApply=native&&mime.indexOf('video/mp4')===0;
+ var note=canApply?'Este MP4 pode ser enviado ao wallpaper animado do DarkWall.':'Aplicar como wallpaper exige o app Android e um arquivo MP4 compatível. Este resultado não está elegível.';
+ var box=document.createElement('div');box.dataset.vexportDialog='';
+ box.style.cssText='position:fixed;inset:0;z-index:10030;background:#03060bdc;display:flex;align-items:center;justify-content:center;padding:18px';
+ box.innerHTML='<div style="width:min(460px,100%);background:#171d27;border:1px solid #3b4656;border-radius:18px;padding:20px;box-shadow:0 25px 80px #000b"><h2 style="margin:0 0 8px">Vídeo exportado</h2><p style="color:#aab6c6;font-size:12px">'+String(name).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})+' · '+(blob.size/1048576).toFixed(2)+' MB</p><p>O que deseja fazer com o vídeo?</p><p style="color:#aab6c6;font-size:12px">'+note+'</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px"><button data-vmodal-close>Fechar</button><button data-vsave>Salvar vídeo</button><button data-vapply '+(canApply?'':'disabled')+' class="primary">Aplicar como plano de fundo</button></div></div>';
+ overlay.appendChild(box);say('Vídeo exportado. Escolha salvar ou aplicar como plano de fundo.');
+}
+async function saveVideoExport(){
+ if(!pendingVideoExport)return;var p=pendingVideoExport;
+ try{await download(p.blob,p.name);say('Vídeo enviado para salvar/compartilhar ✓');}
+ catch(e){say('Não foi possível salvar o vídeo: '+(e.message||'erro'))}
+}
+async function applyVideoExport(){
+ if(!pendingVideoExport)return;var p=pendingVideoExport;
+ try{
+  if(p.mime.indexOf('video/mp4')!==0)throw new Error('O wallpaper animado exige MP4. Exporte em um aparelho que ofereça gravação MP4.');
+  if(!(root.Capacitor&&typeof root.Capacitor.isNativePlatform==='function'&&root.Capacitor.isNativePlatform()))throw new Error('A aplicação direta está disponível no aplicativo Android.');
+  var plugin=root.Capacitor.Plugins&&root.Capacitor.Plugins.DwWallpaper;
+  if(!plugin||typeof plugin.apply!=='function')throw new Error('Integração de wallpaper não disponível nesta versão do Android.');
+  if(p.blob.size>90*1024*1024)throw new Error('O vídeo ultrapassa o limite de 90 MB para aplicar como wallpaper.');
+  await plugin.apply({url:await blobDataUrl(p.blob),type:'mp4'});
+  say('Vídeo enviado ao Android. Confirme a tela de aplicação do wallpaper animado.');
+ }catch(e){say('Não foi possível aplicar o vídeo: '+(e.message||'erro'))}
+}
 async function exportVideo(){
  if(!video||busy)return;var r=range(),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),w=video.videoWidth,h=video.videoHeight,k=Math.min(1,1920/Math.max(w,h));canvas.width=Math.max(2,Math.round(w*k/2)*2);canvas.height=Math.max(2,Math.round(h*k/2)*2);
  var mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'].find(function(t){return root.MediaRecorder&&MediaRecorder.isTypeSupported(t)});
@@ -75,7 +104,14 @@ async function exportVideo(){
   chunks=[];recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3000000});
   recorder.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data)};
   recorder.onerror=function(){say('Falha durante a gravação. Tente um trecho menor.');busy=false;$('[data-vexport]').disabled=false};
-  recorder.onstop=async function(){var blob=new Blob(chunks,{type:mime});try{var ext=mime.indexOf('video/mp4')===0?'mp4':'webm';await download(blob,(file.name.replace(/\\.[^.]+$/,'')||'darkwall')+'-editado.'+ext);say('Vídeo salvo com sucesso ✓')}catch(saveError){say('A gravação terminou, mas não foi possível salvar: '+(saveError.message||'erro'))}finally{stream.getTracks().forEach(function(t){t.stop()});if(audioStream)audioStream.getTracks().forEach(function(t){t.stop()});canvas.width=canvas.height=1;video.pause();busy=false;$('[data-vexport]').disabled=false}};
+  recorder.onstop=function(){
+   var blob=new Blob(chunks,{type:mime}),ext=mime.indexOf('video/mp4')===0?'mp4':'webm';
+   var base=String(file.name||'darkwall-video').replace(/\\.[^.]+$/,'')||'darkwall-video';
+   var outputName=base+'-editado.'+ext;
+   stream.getTracks().forEach(function(t){t.stop()});if(audioStream)audioStream.getTracks().forEach(function(t){t.stop()});
+   canvas.width=canvas.height=1;video.pause();busy=false;$('[data-vexport]').disabled=false;
+   showExportChoices(blob,outputName,mime);
+  };
   function paint(){if(!busy)return;try{ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.filter=$('[data-vfilter]').value==='none'?'none':$('[data-vfilter]').value;ctx.drawImage(video,0,0,canvas.width,canvas.height);ctx.filter='none';var caption=String($('[data-vtext]').value||'').trim();if(caption){ctx.font='700 '+Math.max(22,Math.round(canvas.width*.045))+'px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';ctx.lineWidth=Math.max(3,canvas.width*.006);ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle=$('[data-vtextcolor]').value||'#fff';ctx.strokeText(caption,canvas.width/2,canvas.height*.94,canvas.width*.9);ctx.fillText(caption,canvas.width/2,canvas.height*.94,canvas.width*.9)}}catch(e){}raf=requestAnimationFrame(paint)}
   paint();recorder.start(250);await video.play();say('Exportando o trecho…');var endAt=r.end;var stopCheck=function(){if(!busy)return;if((video.currentTime>=endAt||video.ended)&&repeatLeft<=1){video.pause();if(recorder&&recorder.state!=='inactive')recorder.stop();return}setTimeout(stopCheck,80)};stopCheck();
  }catch(e){busy=false;$('[data-vexport]').disabled=false;say('Não foi possível exportar: '+(e.message||'erro do aparelho'));if(recorder&&recorder.state!=='inactive')recorder.stop()}
