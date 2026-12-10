@@ -15,7 +15,7 @@ jobs:
       - name: Baixar fontes Android existentes
         uses: actions/checkout@v4
         with:
-          ref: app-android
+          ref: feature/studio-wallpaper-bridge
           path: android-native
       - name: Preparar projeto Android sem alterar a versão oficial
         run: |
