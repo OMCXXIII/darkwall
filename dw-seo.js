@@ -23,5 +23,17 @@ var _b=bump;bump=function(w,k,n){var r=_b.apply(this,arguments),e={downloads:'do
 var _by=buyOpen;buyOpen=function(w){if(w)ev('begin_checkout',Object.assign({currency:'BRL',value:+price(w)},it(w)));return _by.apply(this,arguments)};
 document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-seo],[data-pk]');if(!t)return;
  if(t.dataset.seo)return abrir(t.dataset.seo);ev('select_package',{item_list_id:t.dataset.pk})},true);
+
+/* Eventos adicionais GA4 (somente adição; não alteram fluxo de compra) */
+var _tf=toggleFav;toggleFav=function(id){var r=_tf.apply(this,arguments),w=all().find(function(x){return x.id===id});if(w&&favs.indexOf(id)>-1)ev('add_to_favorites',it(w));return r};
+var _pk=typeof pkOpen==='function'?pkOpen:null;if(_pk)pkOpen=function(id){var r=_pk.apply(this,arguments);ev('view_package',{item_list_id:id});return r};
+document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('#cats [data-c]');if(c&&c.dataset.c&&c.dataset.c!=='Todas')ev('view_category',{item_list_name:c.dataset.c})},true);
+/* purchase: só após status confirmado (paid/released) pelo servidor; 1 vez por pedido (dedupe em localStorage) */
+if(typeof fn==='function'){var _fn=fn;fn=async function(name,body){var r=await _fn.apply(this,arguments);
+ try{if(name==='order-access'&&body&&body.action==='status'&&r&&['paid','released'].indexOf(r.status)>-1&&body.code&&+r.price>0){
+  var k='dw_ga_purch',m=JSON.parse(localStorage.getItem(k)||'{}');
+  if(!m[body.code]){m[body.code]=1;localStorage.setItem(k,JSON.stringify(m));
+   ev('purchase',{transaction_id:body.code,currency:'BRL',value:+r.price,items:[{item_id:r.wid,item_name:r.title}]})}}}catch(e){}
+ return r}}
 if(tab==='adm')render();
 })();
