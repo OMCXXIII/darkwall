@@ -42,7 +42,7 @@ function normalize(d){
  d.id=d.id||uid('project');d.name=safeName(d.name);d.width=d.w=w;d.height=d.h=h;
  d.bg=d.bg||'#08090d';d.assets=d.assets||{};d.layers=Array.isArray(d.layers)?d.layers:[];
  d.layers.forEach(function(l){
-  l.id=l.id||uid('layer');l.x=Number(l.x)||w/2;l.y=Number(l.y)||h/2;
+  l.id=l.id||uid('layer');l.x=(l.x==null||l.x==='')?w/2:(Number.isFinite(Number(l.x))?Number(l.x):w/2);l.y=(l.y==null||l.y==='')?h/2:(Number.isFinite(Number(l.y))?Number(l.y):h/2);
   l.scale=Number(l.scale)||1;l.rot=Number(l.rot)||0;l.flip=Number(l.flip)||1;
   l.opacity=l.opacity==null?(l.op==null?100:l.op):l.opacity;l.op=l.opacity;
   l.visible=l.visible==null?!l.hide:l.visible;l.hide=!l.visible;l.locked=!!l.locked;
