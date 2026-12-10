@@ -201,7 +201,7 @@ body{overflow-x:clip}h1{position:absolute!important;width:1px;height:1px;overflo
 .chip:focus-visible,.btn:focus-visible,#dwhd button:focus-visible,#dwacc:focus-visible{outline:3px solid var(--dw-accent);outline-offset:3px;box-shadow:0 0 0 4px rgba(0,216,255,.16)}
 button:disabled{opacity:.48;cursor:not-allowed}
 #dwacc{z-index:18!important;background:var(--dw-surface)!important;color:var(--dw-text)!important;border:1px solid var(--dw-accent)!important;box-shadow:0 6px 20px #0008}
-#dwhd{padding-right:14px}#dwhd .sp{min-width:8px}
+#dwhd{padding-right:130px}#dwhd .sp{min-width:8px}
 #dwhd .lk[aria-label="Buscar"]{min-width:44px;color:var(--dw-text);border:1px solid var(--dw-line)}
 #dwfl{align-items:center;gap:8px}#dwfl [data-l]{flex:0 0 auto}
 #dwfl select{margin-left:0;min-height:44px;max-width:100%;color:var(--dw-text);font-weight:600}
@@ -213,7 +213,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 #dwapp-wrap .chip{min-height:46px;padding:10px 16px}
 #dwpartner-entry:hover{background:color-mix(in srgb,var(--dw-accent) 20%,var(--dw-surface))}
 #dwpartner-account details summary{padding:8px 0}
-@media(max-width:520px){#dwfl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#dwfl [data-l]{width:100%;padding:9px 5px}#dwfl #dwcatfilter{grid-column:1/-1;width:100%}#dwfl #dwsort{grid-column:1/-1;width:100%}#dwhd .lg{font-size:17px;margin-right:2px}#dwhd .lk{padding:0 8px}#dwacc{top:calc(64px + env(safe-area-inset-top,0px))!important;right:12px!important}}
+@media(max-width:520px){#dwfl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#dwfl [data-l]{width:100%;padding:9px 5px}#dwfl #dwcatfilter{grid-column:1/-1;width:100%}#dwfl #dwsort{grid-column:1/-1;width:100%}#dwhd .lg{font-size:17px;margin-right:2px}#dwhd .lk{padding:0 8px}#dwacc{top:calc(8px + env(safe-area-inset-top,0px))!important;right:12px!important}}
 </style></head><body>
 <h1>Dark<b>Wall</b></h1>
 <p class="sub" id="sub">Wallpapers gratuitos e premium</p><div class="soc" id="soch"></div><div id="alert" role="alert" aria-live="polite"></div>
@@ -900,6 +900,7 @@ render();
 const _homeSocial=home,socialNode=$('soch');
 home=function(v){_homeSocial(v);const libSec=[...v.querySelectorAll('.sec')].find(s=>s.querySelector('.two .lib'));if(socialNode&&libSec)libSec.insertAdjacentElement('afterend',socialNode)};
 if(socialNode){socialNode.style.justifyContent='center';socialNode.style.textAlign='center';socialNode.style.width='100%'}
+render();
 window.addEventListener('dw:partners',function(){
  let account=$('dwacc');
  if(account&&/Minha conta/.test(account.textContent)){account.click();setTimeout(()=>{const p=document.querySelector('[data-at="partners"]');if(p)p.click()},220)}
