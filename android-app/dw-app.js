@@ -71,7 +71,7 @@ function perguntar(){return new Promise(function(res){
  o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
  o.style.cssText='position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,5,8,.9)';
  o.innerHTML='<div class="panel" style="max-width:340px;width:100%"><b>Como deseja aplicar a foto?</b>'
- +'<p class="sub" style="margin:8px 0 12px">Com profundidade, a foto se mexe de leve quando você inclina o celular. A foto aparece inteira, sem recorte.</p>'
+ +'<p class="sub" style="margin:8px 0 12px">Com profundidade, a foto se mexe de leve quando você inclina o celular. A foto preenche a tela toda.</p>'
  +'<div style="display:grid;gap:8px"><button type="button" class="btn gold" data-v="1">✨ Com profundidade</button>'
  +'<button type="button" class="btn" data-v="0">🖼 Imagem fixa</button>'
  +'<button type="button" class="btn" data-v="x">Cancelar</button></div></div>';
