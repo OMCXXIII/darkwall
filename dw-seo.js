@@ -37,5 +37,19 @@ if(typeof fn==='function'){var _fn=fn;fn=async function(name,body){var r=await _
   if(!m[body.code]){m[body.code]=1;localStorage.setItem(k,JSON.stringify(m));
    ev('purchase',{transaction_id:body.code,currency:'BRL',value:+r.price,items:[{item_id:r.wid,item_name:r.title}]})}}}catch(e){}
  return r}}
+/* Desempenho: conversão (30 dias) com dados do Supabase; não altera o banco */
+var ALIAS={ig:'instagram','com.pinterest':'pinterest','com.instagram.android':'instagram',fb:'facebook'};
+function painel(){var de=Date.now()-30*864e5,O=orders.filter(function(o){return +new Date(isNaN(o.at)?o.at:+o.at)>=de}),
+ ok=O.filter(function(o){return o.status==='released'||o.status==='paid'}),rec=ok.reduce(function(s,o){return s+(+o.price||0)},0),
+ uni=visits.reduce(function(s,r){return s+(+r.uniques||0)},0),cats={};
+ items.forEach(function(w){var t=stats[w.id];if(!t)return;(w.cats&&w.cats.length?w.cats:[w.cat]).forEach(function(c){if(!c)return;var x=cats[c]||(cats[c]=[0,0]);x[0]+=+t.views||0;x[1]+=+t.downloads||0})});
+ var box=function(v,l){return '<div><b>'+v+'</b>'+l+'</div>'},
+ lin=function(a,b){return '<div class="row"><span>'+esc(a)+'</span><span class="sub">'+b+'</span></div>'};
+ return '<b>🎯 Conversão · 30 dias (Supabase)</b><div class="stats" style="margin:8px 0">'+box(O.length,'Pedidos iniciados')+box(ok.length,'Compras confirmadas')+box(brl(rec),'Receita')+box(ok.length?brl(rec/ok.length):'—','Ticket médio')
+ +box(uni?(ok.length/uni*100).toFixed(1).replace('.',',')+'%':'—','Compras por visitante')+box(ok.filter(function(o){return Array.isArray(o.items)&&o.items.length}).length,'Pacotes vendidos')+'</div>'
+ +'<p class="sub">Visitantes são estimados por dia. Pedidos de teste entram na conta.</p><b>Categorias mais populares (acumulado)</b>'
+ +Object.keys(cats).sort(function(a,b){return cats[b][0]-cats[a][0]}).slice(0,6).map(function(c){return lin(c,'👁 '+cats[c][0]+' · ⬇ '+cats[c][1])}).join('')}
+var _ad=admin;admin=function(v){visits.forEach(function(r){if(ALIAS[r.src])r.src=ALIAS[r.src]});_ad.apply(this,arguments);
+ if(!user||!isAdmin||v.querySelector('#dwconv'))return;try{var p=document.createElement('div');p.className='panel';p.id='dwconv';p.style.display=admT==='t'?'':'none';p.innerHTML=painel();v.appendChild(p)}catch(e){console.warn('[DarkWall] conversão',e)}};
 if(tab==='adm')render();
 })();
