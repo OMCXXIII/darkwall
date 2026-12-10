@@ -192,12 +192,12 @@ button:disabled{opacity:.48;cursor:not-allowed}
 #cats{display:none!important}
 #soch{justify-content:center!important;text-align:center;margin:14px auto 18px}
 #ft .soc{justify-content:center!important}
-#dwpartner-entry{min-height:44px;border:1px solid var(--dw-accent);color:var(--dw-accent);background:color-mix(in srgb,var(--dw-accent) 10%,var(--dw-surface));font-weight:750}
+#dwpartner-entry{position:relative;min-height:44px;border:1px solid var(--dw-accent);color:var(--dw-accent);background:color-mix(in srgb,var(--dw-accent) 10%,var(--dw-surface));font-weight:750}#dwpartner-entry::after{content:'Ganhe até 30% de comissão por venda de wallpaper';position:absolute;left:50%;top:calc(100% + 9px);transform:translateX(-50%);z-index:16;width:max-content;max-width:min(290px,82vw);white-space:normal;text-align:center;line-height:1.3;font-size:11px;font-weight:700;color:#071116;background:var(--dw-accent);padding:8px 11px;border-radius:11px;box-shadow:0 6px 22px #0009;pointer-events:none}#dwpartner-entry::before{content:'';position:absolute;left:50%;top:calc(100% + 3px);transform:translateX(-50%);z-index:16;border:6px solid transparent;border-bottom-color:var(--dw-accent);pointer-events:none}
 #dwapp-wrap{display:flex;justify-content:center;align-items:center;gap:9px;flex-wrap:wrap;margin:12px auto 16px}
 #dwapp-wrap .chip{min-height:46px;padding:10px 16px}
 #dwpartner-entry:hover{background:color-mix(in srgb,var(--dw-accent) 20%,var(--dw-surface))}
 #dwpartner-account details summary{padding:8px 0}
-@media(max-width:520px){#dwfl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#dwfl [data-l]{width:100%;padding:9px 5px}#dwfl #dwcatfilter{grid-column:1/-1;width:100%}#dwfl #dwsort{grid-column:1/-1;width:100%}#dwhd .lg{font-size:17px;margin-right:2px}#dwhd .lk{padding:0 8px}#dwacc{top:calc(8px + env(safe-area-inset-top,0px))!important;right:12px!important}}
+@media(max-width:520px){#dwfl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#dwfl [data-l]{width:100%;min-width:0;padding:9px 5px;font-size:12px;white-space:normal;text-align:center}#dwfl #dwcatfilter{grid-column:1/-1;width:100%}#dwfl #dwsort{grid-column:1/-1;width:100%}#dwhd .lg{font-size:17px;margin-right:2px}#dwhd .lk{padding:0 8px}#dwacc{top:calc(8px + env(safe-area-inset-top,0px))!important;right:12px!important}}
 </style><!--dw-og-->
 <link rel="canonical" href="https://omcxxiii.github.io/darkwall/">
 <meta property="og:type" content="website">
@@ -793,7 +793,7 @@ hd.onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;const k=b.datas
  else if(k==='p'){go0();lib='pro';render();scrollTo(0,0)}else if(k==='f'){tab='fav';render();scrollTo(0,0)}
  else if(k==='s'){if(tab!=='home'){go0();render()}$('q').focus()}};
 const fl=document.createElement('div');fl.id='dwfl';
-fl.innerHTML=[['all','Todos'],['free','Grátis'],['pro','Premium']].map(([k,l])=>`<button class="chip" data-l="${k}">${l}</button>`).join('')+'<select id="dwcatfilter" aria-label="Filtrar por categoria"><option value="Todas">Todas as categorias</option>'+shown().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')+'</select><select id="dwsort" aria-label="Ordenar" style="display:none"><option value="new">Mais recentes</option><option value="pop">Mais populares</option></select>';
+fl.innerHTML=[['all','Todas as categorias'],['free','Grátis'],['pro','Premium']].map(([k,l])=>`<button class="chip" data-l="${k}" aria-pressed="${k===lib?'true':'false'}">${l}</button>`).join('')+'<select id="dwcatfilter" aria-label="Outras categorias"><option value="Todas">Outras categorias</option>'+shown().map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')+'</select><select id="dwsort" aria-label="Ordenar" style="display:none"><option value="new">Mais recentes</option><option value="pop">Mais populares</option></select>';
 $('cats').insertAdjacentElement('afterend',fl);
 fl.onclick=e=>{const b=e.target.closest('[data-l]');if(b){lib=b.dataset.l;render()}};
 fl.onchange=e=>{if(e.target.id==='dwsort'){sortBy=e.target.value;render()}else if(e.target.id==='dwcatfilter'){cat=e.target.value;render()}};
