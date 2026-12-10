@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - feature/darkwall-studio-quality-pass
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 permissions:
   contents: read
