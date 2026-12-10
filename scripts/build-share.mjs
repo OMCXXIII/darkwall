@@ -73,12 +73,12 @@ for (const w of items) {
   keep.add(file);
   const pageUrl = `${BASE}i/${file}`;
   const target = `${BASE}#img=${encodeURIComponent(w.id)}`;
-  const img = imgOf(w);
+  const img = absUrl(w.seo?.og) || imgOf(w);
   const cats = (w.cats && w.cats.length ? w.cats : [w.cat]).filter(Boolean).join(' · ');
   const title = `${w.title || 'Wallpaper'}${w.premium ? ' (Premium)' : ''} · DarkWall`;
-  const desc = w.premium
+  const desc = w.seo?.social || (w.premium
     ? `Wallpaper premium para celular${cats ? ' · ' + cats : ''} · ${brl(w.price)}. Veja no DarkWall.`
-    : `Wallpaper grátis para celular${cats ? ' · ' + cats : ''}. Baixe no DarkWall.`;
+    : `Wallpaper grátis para celular${cats ? ' · ' + cats : ''}. Baixe no DarkWall.`);
   const page = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -95,7 +95,7 @@ for (const w of items) {
 ${ogImageTags(img, w.title || 'Wallpaper')}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
-<script>document.addEventListener("DOMContentLoaded",()=>{const p=new URLSearchParams(location.search),r=p.get("imgref"),n=${JSON.stringify(BASE)}+(r?"?imgref="+encodeURIComponent(r):"")+${JSON.stringify("#img="+encodeURIComponent(w.id))};const a=document.getElementById("dw-open");if(a)a.href=n;location.replace(n)})</script>
+<script>document.addEventListener("DOMContentLoaded",()=>{const n=${JSON.stringify(BASE)}+location.search+${JSON.stringify("#img="+encodeURIComponent(w.id))};const a=document.getElementById("dw-open");if(a)a.href=n;location.replace(n)})</script>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#08090D;color:#F5F5F7;font:16px system-ui,sans-serif}a{color:#00D8FF}</style>
 </head><body><p>Abrindo no DarkWall… <a id="dw-open" href="${esc(target)}">Toque aqui se não abrir</a></p></body></html>
 `;
@@ -208,14 +208,22 @@ const catLabel = (c) => (/^\d+k$/i.test(c) ? c.toUpperCase() : c);
 const jsonLd = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 
 // slug unico por wallpaper (titulo + id) e por categoria
+// slugs persistidos: renomear nao quebra URL ja indexada
+const HIST = 'scripts/slugs.json';
+const hist = fs.existsSync(HIST) ? JSON.parse(fs.readFileSync(HIST, 'utf8')) : {};
 const wSlug = new Map();
 const usedW = new Set();
+for (const w of items) for (const s of hist[w.id] || []) usedW.add(s);
 for (const w of items) {
-  let s = `${slug(w.title) || 'wallpaper'}-${slug(safeId(w.id))}`;
-  while (usedW.has(s)) s += '-x';
+  const old = hist[w.id] || [];
+  const custom = slug(w.seo?.slug);
+  let s = custom || old[0] || `${slug(w.title) || 'wallpaper'}-${slug(safeId(w.id))}`;
+  if (!old.includes(s)) { while (usedW.has(s)) s += '-x'; }
   usedW.add(s);
   wSlug.set(w.id, s);
+  hist[w.id] = [s, ...old.filter((x) => x !== s)];
 }
+const indexable = (w) => w.seo?.noindex !== true && (!w.seo?.canonical || absUrl(w.seo.canonical) === `${BASE}w/${wSlug.get(w.id)}.html`);
 const byCat = new Map(); // slug -> { label, items[] }
 for (const w of items) {
   for (const c of catsOf(w)) {
@@ -231,29 +239,29 @@ const byNew = (a, b) => (b.created || 0) - (a.created || 0) || String(a.id).loca
 
 const SEO_CSS = `<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#08090D;color:#F5F5F7;font:16px/1.55 system-ui,sans-serif}a{color:#00D8FF}main{max-width:960px;margin:0 auto;padding:20px 16px 48px}header.t{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #1d2030}header.t a{font-weight:800;letter-spacing:.04em;text-decoration:none;color:#F5F5F7}h1{font-size:1.6rem;line-height:1.2;margin:.3em 0}h2{font-size:1.15rem;margin:1.6em 0 .6em}.cta{display:inline-block;background:#00D8FF;color:#08090D;font-weight:700;padding:12px 20px;border-radius:12px;text-decoration:none}.muted{color:#a4a8b8}nav.bc{font-size:.85rem;color:#a4a8b8}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;list-style:none;padding:0;margin:0}.grid a{display:block;text-decoration:none;color:inherit}.grid img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:12px;background:#12141c}.grid span{display:block;font-size:.85rem;margin-top:6px}.chips a{display:inline-block;margin:0 6px 8px 0;padding:6px 12px;border:1px solid #2a2f45;border-radius:999px;text-decoration:none;font-size:.9rem}.hero{display:grid;gap:20px}@media(min-width:720px){.hero{grid-template-columns:minmax(0,360px) 1fr;align-items:start}}.hero img{width:100%;max-height:78vh;object-fit:contain;border-radius:16px;background:#12141c}</style>`;
 
-const seoHead = ({ title, desc, url, img, ld }) => `<!doctype html>
+const seoHead = ({ title, desc, url, img, ld, canonical, noindex, social }) => `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
-<meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="${esc(url)}">
+<meta name="robots" content="${noindex ? 'noindex,follow' : 'index,follow,max-image-preview:large'}">
+<link rel="canonical" href="${esc(canonical || url)}">
 <meta name="theme-color" content="#08090D">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DarkWall">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(desc)}">
+<meta property="og:description" content="${esc(social || desc)}">
 <meta property="og:url" content="${esc(url)}">
-${img ? `<meta property="og:image" content="${esc(img)}">\n<meta name="twitter:image" content="${esc(img)}">\n` : ''}<meta name="twitter:card" content="summary">
+${img ? `<meta property="og:image" content="${esc(img)}">\n<meta name="twitter:image" content="${esc(img)}">\n` : ''}<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:description" content="${esc(social || desc)}">
 ${ld || ''}
 ${SEO_CSS}
 </head><body>
 <header class="t"><a href="${esc(BASE)}">DARKWALL</a><a href="${esc(BASE)}" class="muted" style="font-weight:400">Ver todos os wallpapers</a></header>
 <main>`;
-const seoFoot = `</main></body></html>
+const seoFoot = `</main><script>try{var u=new URLSearchParams(location.search).get('utm_source'),r=document.referrer&&new URL(document.referrer).hostname,s=u||(r&&r!==location.hostname?(/google\\./.test(r)?'google':/pinterest|pin\\.it/.test(r)?'pinterest':r.replace(/^(www|m|l)\\./,'')):'');if(s)sessionStorage.setItem('dw_src',s.toLowerCase().slice(0,30))}catch(e){}</script></body></html>
 `;
 
 const gridOf = (list) =>
@@ -278,15 +286,17 @@ for (const w of items) {
   const file = `${wSlug.get(w.id)}.html`;
   keepW.add(file);
   const url = wUrl(w);
+  const e = w.seo || {};
   const img = imgOf(w);
   const cats = catsOf(w);
-  const name = w.title || 'Wallpaper';
+  const name = e.h1 || w.title || 'Wallpaper';
+  const alt = e.alt || name + ' — wallpaper para celular';
   const kind = w.premium ? 'premium' : 'grátis';
-  const title = `${name} — wallpaper ${kind} para celular | DarkWall`;
+  const title = e.title || `${name} — wallpaper ${kind} para celular | DarkWall`;
   const catTxt = cats.map(catLabel).join(', ');
-  const desc = w.premium
+  const desc = e.meta || (w.premium
     ? `Wallpaper premium "${name}" para celular${catTxt ? ' · ' + catTxt : ''} por ${brl(w.price)}. Veja e compre no DarkWall.`
-    : `Baixe grátis o wallpaper "${name}" para celular${catTxt ? ' · ' + catTxt : ''}. Mais wallpapers no DarkWall.`;
+    : `Baixe grátis o wallpaper "${name}" para celular${catTxt ? ' · ' + catTxt : ''}. Mais wallpapers no DarkWall.`);
   const app = `${BASE}#img=${encodeURIComponent(w.id)}`;
   const ld = w.premium
     ? jsonLd({
@@ -309,16 +319,22 @@ for (const w of items) {
         ...(img ? { contentUrl: img, thumbnailUrl: absUrl(w.thumb) || img } : {}),
       });
   const rel = [...new Set(cats.flatMap((c) => (byCat.get(slug(c))?.items || [])))].filter((x) => x.id !== w.id).sort(byNew).slice(0, 8);
-  const firstCat = cats[0] && byCat.has(slug(cats[0])) ? cats[0] : null;
+  const main = cats.includes(e.cat) ? e.cat : cats[0];
+  const firstCat = main && byCat.has(slug(main)) ? main : null;
+  const tags = [e.kw, e.kw2, e.sub, e.tags].filter(Boolean).join(', ');
+  const imgLd = w.premium && img ? jsonLd({ '@context': 'https://schema.org', '@type': 'ImageObject', name, description: alt, contentUrl: img, ...(tags ? { keywords: tags } : {}) }) : '';
   const page =
-    seoHead({ title, desc, url, img, ld }) +
+    seoHead({ title, desc, url, img: absUrl(e.og) || img, ld: ld + imgLd, canonical: absUrl(e.canonical), noindex: e.noindex === true, social: e.social }) +
     `<nav class="bc"><a href="${esc(BASE)}">Início</a>${firstCat ? ` › <a href="${esc(cUrl(slug(firstCat)))}">${esc(catLabel(firstCat))}</a>` : ''} › ${esc(name)}</nav>
 <div class="hero">
-${img ? `<img src="${esc(img)}" alt="${esc(name + ' — wallpaper para celular')}" decoding="async">` : ''}
+${img ? `<img src="${esc(img)}" alt="${esc(alt)}" decoding="async">` : ''}
 <div>
 <h1>${esc(name)}</h1>
 <p class="muted">Wallpaper ${kind} para celular${catTxt ? ' · ' + esc(catTxt) : ''}${w.premium ? ' · ' + esc(brl(w.price)) : ''}</p>
 ${cats.length ? chipsOf(cats) : ''}
+${e.text ? `<p>${esc(e.text).replace(/\n/g, '<br>')}</p>` : ''}
+${e.res || e.fmt ? `<p class="muted">${esc([e.res, e.fmt].filter(Boolean).join(' · '))}</p>` : ''}
+${tags ? `<p class="muted">${esc(tags)}</p>` : ''}
 <p><a class="cta" href="${esc(app)}">${w.premium ? 'Ver e comprar no DarkWall' : 'Baixar grátis no DarkWall'}</a></p>
 </div>
 </div>
@@ -327,6 +343,14 @@ ${rel.length ? `<h2>Mais wallpapers parecidos</h2>\n${gridOf(rel)}` : ''}
     seoFoot;
   writeIfChanged(path.join('w', file), page);
 }
+
+for (const w of items) {
+  for (const old of hist[w.id].slice(1)) {
+    keepW.add(`${old}.html`);
+    writeIfChanged(path.join('w', `${old}.html`), `<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=${esc(wUrl(w))}"><link rel="canonical" href="${esc(wUrl(w))}"><a href="${esc(wUrl(w))}">Abrir</a>\n`);
+  }
+}
+writeIfChanged(HIST, JSON.stringify(hist, null, 1) + '\n');
 
 for (const [cs, c] of [...byCat.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
   const file = `${cs}.html`;
@@ -367,7 +391,7 @@ for (const [dir, keepSet] of [['w', keepW], ['c', keepC]]) {
 }
 
 // sitemap.xml (sem <lastmod> de proposito: manteria o arquivo mudando a cada hora e geraria commit toda vez)
-const smUrls = [BASE, ...[...byCat.keys()].sort().map(cUrl), ...items.map(wUrl).sort()];
+const smUrls = [BASE, ...[...byCat.keys()].sort().map(cUrl), ...items.filter(indexable).map(wUrl).sort()];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${smUrls.map((u) => `  <url><loc>${esc(u)}</loc></url>`).join('\n')}
