@@ -118,5 +118,5 @@ async function exportVideo(){
  }catch(e){busy=false;$('[data-vexport]').disabled=false;say('Não foi possível exportar: '+(e.message||'erro do aparelho'));if(recorder&&recorder.state!=='inactive')recorder.stop()}
 }
 root.addEventListener('darkwall:studio-video',build);
-root.DWVideoEditor={open:build,close:cleanup};
+root.DWVideoEditor={open:build,close:cleanup,openFromBlob:function(blob,name){build();var input=overlay&&overlay.querySelector('[data-vfile]');if(!input)throw new Error('Seletor de vídeo indisponível.');var f=new File([blob],name||'darkwall-video.mp4',{type:blob.type||'video/mp4'});var dt=new DataTransfer();dt.items.add(f);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))}};
 })(window);
