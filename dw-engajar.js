@@ -73,12 +73,21 @@ function mostraPainel(){var p=$('shp'),m=$('modal'),bar=$('mact');if(!p||!m||p.s
  if(d>1)m.scrollBy({top:d,behavior:'smooth'})}
 $('msh').onclick=function(){var p=$('shp');if(p.style.display==='grid'){p.style.display='none';return}redes()};
 md.onclick=function(ev){if(!travado())return _dl.call(this,ev);redes()};
+var studio=$('mstudio'),studioHandler=studio&&studio.onclick;
+if(studio)studio.onclick=function(ev){
+ if(!cur||!unl(cur)){if(cur&&cur.premium)buyOpen(cur);return}
+ if(travado()){redes();return}
+ if(typeof studioHandler==='function')return studioHandler.call(this,ev)
+};
 
 var ml=document.createElement('button');ml.className='btn';mf.insertAdjacentElement('afterend',ml);
 ml.onclick=function(){var id=cur.id;favs=tem(favs,id)?favs.filter(function(i){return i!==id}):favs.concat(id);ls.set('dw_favs',favs);render();pinta()};
 function txt(el,t){if(el.textContent!==t)el.textContent=t}
 function pinta(){if(!cur)return;
  pintaOff();pintaShare();
+ /* O Studio só aparece depois da liberação real: compartilhamento concluído no grátis ou compra/liberação no premium. */
+ var studio=$('mstudio'),studioOk=!!(studio&&unl(cur)&&!travado());
+ if(studio){studio.style.display=studioOk?'inline-flex':'none';studio.disabled=!studioOk}
  txt(mf,tem(likes,cur.id)?'♥ Gostei':'♡ Gostei');
  txt(ml,tem(favs,cur.id)?'★ Na lista de desejos':'☆ Lista de desejos');
  var n=falta(cur.id);
