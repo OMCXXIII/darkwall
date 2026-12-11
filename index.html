@@ -226,7 +226,17 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="DarkWall — Wallpapers gratuitos e premium">
 <meta name="twitter:description" content="Wallpapers gratuitos e premium para o seu celular. Baixe grátis ou compre a partir de R$ 1,99.">
-<!--/dw-og--></head><body>
+<!--/dw-og--><style id="dw-restore-home-feed">
+/* Restaura o feed: categorias em chips legíveis, sem a grade de miniaturas compactas */
+#cats{display:flex!important;gap:7px!important;overflow-x:auto!important;scrollbar-width:none;padding:4px 0 12px!important}
+#cats::-webkit-scrollbar{display:none}
+#cats .chip{flex:0 0 auto;min-height:40px;padding:9px 14px;border-radius:999px}
+#dwfl{display:none!important}
+#dwcatfilter{display:none!important}
+.sec .hs{gap:12px}
+.sec .hs .w{flex:0 0 158px;min-height:250px}
+@media(min-width:760px){.sec .hs .w{flex-basis:190px;min-height:300px}}
+</style></head><body>
 <h1>Dark<b>Wall</b></h1>
 <p class="sub" id="sub">Wallpapers gratuitos e premium</p><div class="soc" id="soch"></div><div id="alert" role="alert" aria-live="polite"></div>
 <nav id="nav" aria-label="Navegação principal"></nav><input id="q" type="search" aria-label="Buscar wallpapers" placeholder="Buscar wallpapers…" style="display:none;width:100%;box-sizing:border-box;padding:9px 12px;margin:2px 0 8px;border:1px solid var(--line);border-radius:99px;background:var(--card)"><div id="cats" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px"></div>
