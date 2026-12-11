@@ -82,13 +82,29 @@ function perguntar(){return new Promise(function(res){
 async function escolheEfeito(){var on=await perguntar();if(on===null)return false;await P.setMotion({on:on});return true}
 
 /* Atualizações contínuas DarkWall:
-   - OTA: HTML/CSS/JS via pacote ZIP assinado por SHA-256 e distribuído nas Releases.
+   - OTA: HTML/CSS/JS via ZIP verificado por SHA-256 e distribuído nas Releases.
    - APK: obrigatório quando o manifesto indica alteração nativa.
    - notifyAppReady confirma a inicialização; o updater reverte bundles que falharem. */
 var U=(C.Plugins&&C.Plugins.CapacitorUpdater)||(C.registerPlugin&&C.registerPlugin('CapacitorUpdater'));
+var OTA_CHANNEL='development';
+function otaLog(kind,message){
+ try{
+  var a=JSON.parse(localStorage.getItem('dw_ota_log')||'[]');
+  a.unshift({at:new Date().toISOString(),kind:kind,message:String(message||'')});
+  localStorage.setItem('dw_ota_log',JSON.stringify(a.slice(0,30)));
+ }catch(e){}
+ try{console[kind==='error'?'error':'info']('[DarkWall OTA]',message)}catch(e){}
+}
+function otaBadge(message){
+ var f=document.getElementById('ft');if(!f)return;
+ var el=document.getElementById('dw-ota-status');
+ if(!el){el=document.createElement('p');el.id='dw-ota-status';el.style.cssText='font-size:10px;opacity:.75;margin:8px 0 0';f.appendChild(el)}
+ el.textContent=String(message||'');
+}
 function appReady(){
  if(U&&typeof U.notifyAppReady==='function'){
-  U.notifyAppReady().catch(function(e){console.warn('[DarkWall OTA] appReady:',e)});
+  U.notifyAppReady().then(function(){otaLog('info','Bundle atual confirmado como inicializado.')})
+   .catch(function(e){otaLog('error','Falha ao confirmar inicialização: '+(e.message||e))});
  }
 }
 async function releaseManifest(){
@@ -102,6 +118,7 @@ async function releaseManifest(){
  if(!m.ok)throw new Error('Manifesto OTA indisponível ('+m.status+').');
  var data=await m.json();
  if(data.schema!==1||!/^\d+\.\d+\.\d+$/.test(String(data.version||'')))throw new Error('Manifesto OTA inválido.');
+ if(data.channel!==OTA_CHANNEL)throw new Error('Canal de atualização diferente do canal instalado.');
  var u=new URL(String(data.bundleUrl||''));
  if(u.protocol!=='https:'||u.hostname!=='github.com')throw new Error('Origem do pacote OTA não autorizada.');
  if(!/^[a-f0-9]{64}$/i.test(String(data.sha256||'')))throw new Error('Hash SHA-256 inválido.');
@@ -119,32 +136,58 @@ async function verificarAtualizacao(){
  if(agora-ultima<15*60*1000)return;
  try{
   if(!P||typeof P.getVersion!=='function')return;
-  var instalada=await P.getVersion(),manifest=await releaseManifest();
-  if(!manifest)return;
-  var nativeCode=Number(instalada.versionCode)||0,minNative=Number(manifest.nativeVersionCode)||0;
+  var instalada=await P.getVersion(),nativeCode=Number(instalada.versionCode)||0;
+  otaBadge('DarkWall Android '+nativeCode+' · verificando canal '+OTA_CHANNEL+'…');
+  var manifest=await releaseManifest();
+  if(!manifest){otaBadge('DarkWall Android '+nativeCode+' · aguardando primeiro manifesto OTA');return}
+  var minNative=Number(manifest.nativeVersionCode)||0;
   if(minNative>nativeCode){
    localStorage.setItem(chave,String(agora));
-   if(confirm('O DarkWall precisa de uma atualização do aplicativo para receber esta versão. Deseja baixar o APK agora?'))await abrirAPK();
+   otaBadge('Atualização do aplicativo '+minNative+' necessária · versão instalada '+nativeCode);
+   otaLog('info','Atualização nativa necessária: '+nativeCode+' → '+minNative);
+   if(confirm('O DarkWall precisa atualizar os componentes Android para continuar recebendo atualizações. Baixar o APK '+minNative+' agora?'))await abrirAPK();
    return;
   }
-  if(manifest.nativeRequired)return;
-  if(!U||typeof U.download!=='function'||typeof U.next!=='function')return;
+  if(manifest.nativeRequired){
+   localStorage.setItem(chave,String(agora));
+   otaBadge('DarkWall Android '+nativeCode+' · base nativa atualizada · canal '+OTA_CHANNEL);
+   otaLog('info','A versão publicada contém alterações nativas; esta base já as inclui.');
+   return;
+  }
+  if(!U||typeof U.download!=='function'||typeof U.next!=='function'){
+   otaBadge('DarkWall Android '+nativeCode+' · mecanismo OTA ausente; APK-base necessário');
+   otaLog('error','Plugin CapacitorUpdater não disponível nesta instalação.');
+   return;
+  }
   var current=await U.current(),active=String((current.bundle&&current.bundle.version)||current.native||'');
   var activeCode=parseInt(active,10)||nativeCode,targetCode=parseInt(manifest.version,10)||0;
-  if(targetCode<=activeCode){localStorage.setItem(chave,String(agora));return}
-  if(!confirm('Nova atualização do DarkWall disponível ('+manifest.version+'). Baixar e preparar agora?')){localStorage.setItem(chave,String(agora));return}
+  if(targetCode<=activeCode){
+   localStorage.setItem(chave,String(agora));
+   otaBadge('DarkWall Android '+nativeCode+' · web '+(active||'builtin')+' · atualizado');
+   return;
+  }
+  otaBadge('DarkWall Android '+nativeCode+' · nova versão web '+manifest.version+' disponível');
+  otaLog('info','Pacote OTA disponível: '+manifest.version);
+  if(!confirm('Nova atualização do DarkWall disponível ('+manifest.version+'). Baixar e preparar agora?')){
+   localStorage.setItem(chave,String(agora));return;
+  }
   var bundle=await U.download({url:manifest.bundleUrl,version:manifest.version,checksum:manifest.sha256});
   if(!bundle||!bundle.id)throw new Error('O pacote foi baixado, mas não retornou um identificador válido.');
   await U.next({id:bundle.id});
   localStorage.setItem(chave,String(agora));
-  alert('Atualização '+manifest.version+' baixada e validada. Ela será ativada ao sair e abrir novamente o DarkWall. Se a inicialização falhar, o sistema tentará voltar à versão anterior.');
+  otaBadge('Atualização web '+manifest.version+' preparada · feche e abra o DarkWall');
+  otaLog('info','Pacote '+manifest.version+' baixado, validado e agendado para ativação.');
+  alert('Atualização '+manifest.version+' baixada e validada. Ela será ativada quando você sair e abrir novamente o DarkWall. Se a inicialização falhar, o sistema tentará voltar à versão anterior.');
  }catch(e){
-  console.error('[DarkWall OTA]',e);
+  otaBadge('Falha na atualização · a versão atual foi preservada');
+  otaLog('error',(e&&e.message)||'Erro desconhecido');
   alert('Não foi possível concluir a atualização: '+((e&&e.message)||'erro desconhecido')+'. O DarkWall continuará usando a versão atual.');
  }
 }
 window.dwCheckOta=verificarAtualizacao;
+window.dwOtaLogs=function(){try{return JSON.parse(localStorage.getItem('dw_ota_log')||'[]')}catch(e){return[]}};
 setTimeout(appReady,1200);
 setTimeout(verificarAtualizacao,3500);
+
 
 })();
