@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Baixar site (main)
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Baixar fontes Android (app-android)
         uses: actions/checkout@v4
