@@ -32,7 +32,14 @@ jobs:
 
       - name: Definir versão crescente
         id: version
-        run: echo "code=$((200000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          RELEASES=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=100")
+          LAST_CODE=$(echo "$RELEASES" | jq -r '[.[] | select(.tag_name | test("^app-v[0-9]+$")) | (.tag_name | sub("^app-v";"") | tonumber)] | max // 200000')
+          CODE=$((LAST_CODE + 1))
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v4
         with:
@@ -57,14 +64,27 @@ jobs:
           mkdir -p saida
           (cd build-app/www && zip -qr ../../saida/darkwall-web.zip .)
           SHA256=$(sha256sum saida/darkwall-web.zip | awk '{print $1}')
-          if [ "$GITHUB_REF_NAME" = "app-android" ]; then
+          ANDROID_COMMIT=$(git -C android-native rev-parse HEAD)
+          RELEASES=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=100")
+          PREVIOUS_TAG=$(echo "$RELEASES" | jq -r '[.[] | select(.tag_name | test("^app-v[0-9]+$"))] | sort_by(.published_at) | last | .tag_name // empty')
+          PREVIOUS_MANIFEST_URL=""
+          if [ -n "$PREVIOUS_TAG" ]; then
+            PREVIOUS_RELEASE=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$PREVIOUS_TAG")
+            PREVIOUS_MANIFEST_URL=$(echo "$PREVIOUS_RELEASE" | jq -r '.assets[]? | select(.name == "darkwall-ota.json") | .browser_download_url' | head -n 1)
+          fi
+          PREVIOUS_NATIVE_COMMIT=""
+          PREVIOUS_NATIVE_CODE=0
+          if [ -n "$PREVIOUS_MANIFEST_URL" ]; then
+            curl -fsSL "$PREVIOUS_MANIFEST_URL" -o "$RUNNER_TEMP/previous-ota.json"
+            PREVIOUS_NATIVE_COMMIT=$(jq -r '.nativeCommit // empty' "$RUNNER_TEMP/previous-ota.json")
+            PREVIOUS_NATIVE_CODE=$(jq -r '.nativeVersionCode // 0' "$RUNNER_TEMP/previous-ota.json")
+          fi
+          if [ -z "$PREVIOUS_NATIVE_COMMIT" ] || [ "$ANDROID_COMMIT" != "$PREVIOUS_NATIVE_COMMIT" ]; then
             NATIVE_REQUIRED=true
             NATIVE_CODE="$DW_VERSION_CODE"
           else
-            PREVIOUS_TAG=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r '[.[] | select(.tag_name | startswith("app-v"))] | sort_by(.published_at) | last | .tag_name // empty')
-            NATIVE_CODE="${PREVIOUS_TAG#app-v}"
-            if ! [[ "$NATIVE_CODE" =~ ^[0-9]+$ ]]; then NATIVE_CODE="$DW_VERSION_CODE"; fi
             NATIVE_REQUIRED=false
+            NATIVE_CODE="$PREVIOUS_NATIVE_CODE"
           fi
           BUNDLE_VERSION="$DW_VERSION_CODE.0.0"
           BUNDLE_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/app-v$DW_VERSION_CODE/darkwall-web.zip"
@@ -75,6 +95,7 @@ jobs:
             "version": "$BUNDLE_VERSION",
             "nativeRequired": $NATIVE_REQUIRED,
             "nativeVersionCode": $NATIVE_CODE,
+            "nativeCommit": "$ANDROID_COMMIT",
             "bundleUrl": "$BUNDLE_URL",
             "sha256": "$SHA256",
             "createdAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
