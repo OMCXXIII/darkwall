@@ -137,6 +137,18 @@ download=async function(w){
  finally{if(btn){btn.disabled=false;btn.textContent=old}}};
 
 
+/* Abrir mídia liberada/comprada no estúdio de vídeo. O acesso privado continua passando por order-access. */
+window.addEventListener('darkwall:open-media-studio',async function(e){
+ var id=e.detail&&e.detail.id,w=all().find(function(x){return x.id===id});
+ if(!w||!unl(w)||!isAnim(w)){alert('Este vídeo ainda não está liberado para edição.');return}
+ try{
+  var src=await animUrl(w);if(!src)throw new Error('Vídeo original indisponível.');
+  var r=await fetch(src,{mode:'cors',cache:'no-store'});if(!r.ok)throw new Error('Não foi possível carregar o vídeo ('+r.status+').');
+  var blob=await r.blob();if(!blob.size)throw new Error('O vídeo recebido está vazio.');
+  if(!root.DWVideoEditor||!root.DWVideoEditor.openFromBlob)throw new Error('Estúdio de vídeo indisponível nesta versão.');
+  root.DWVideoEditor.openFromBlob(blob,(w.title||'darkwall-video')+'.'+((w.animType||'mp4').toLowerCase()==='webm'?'webm':'mp4'));
+ }catch(x){alert('Não foi possível abrir o vídeo no estúdio: '+(x.message||'erro de acesso'))}
+});
 /* capa automática: primeiro quadro do vídeo vira a imagem parada (miniatura, prévia e original) */
 var FR=new WeakMap();
 function isVid(f){return !!f&&(/^video\//.test(f.type||'')||/\.(mp4|webm)$/i.test(f.name||''))}
