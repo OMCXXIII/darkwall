@@ -80,6 +80,23 @@ if(studio)studio.onclick=function(ev){
  if(typeof studioHandler==='function')return studioHandler.call(this,ev)
 };
 
+/* Trava definitiva do Studio: captura antes do onclick atribuído pelo index.html.
+   O handler inline pode ser reatribuído depois deste módulo; a captura no document
+   permanece ativa e impede qualquer abertura enquanto o item estiver bloqueado. */
+document.addEventListener('click',function(ev){
+ var t=ev.target&&ev.target.closest?ev.target.closest('#mstudio'):null;
+ if(!t)return;
+ if(!cur||!unl(cur)){
+  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+  if(cur&&cur.premium)buyOpen(cur);
+  return;
+ }
+ if(travado()){
+  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+  redes();
+ }
+},true);
+
 var ml=document.createElement('button');ml.className='btn';mf.insertAdjacentElement('afterend',ml);
 ml.onclick=function(){var id=cur.id;favs=tem(favs,id)?favs.filter(function(i){return i!==id}):favs.concat(id);ls.set('dw_favs',favs);render();pinta()};
 function txt(el,t){if(el.textContent!==t)el.textContent=t}
