@@ -1,4 +1,4 @@
-/* DarkWall Studio UI · painel criativo local · OTA-safe release */
+/* DarkWall Studio UI · painel criativo local · OTA-safe release · manifest parser fix rollout */
 (function(w){
 'use strict';var D=w.DWS;if(!D)return;var root=null,cv=null,selected=null,drag=null;
 function $(s){return root&&root.querySelector(s)}function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])})}
