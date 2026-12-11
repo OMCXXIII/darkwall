@@ -127,11 +127,17 @@ async function releaseManifest(){
   headers:{'Accept':'application/vnd.github+json'},cache:'no-store'
  });
  if(!r.ok)throw new Error('Não foi possível consultar a publicação ('+r.status+').');
- var release=await r.json(),asset=(release.assets||[]).find(function(a){return a.name==='darkwall-ota.json'});
- if(!asset||!asset.browser_download_url)return null;
- var m=await fetch(asset.browser_download_url,{cache:'no-store'});
- if(!m.ok)throw new Error('Manifesto OTA indisponível ('+m.status+').');
- var data=await m.json();
+ var release=await r.json(),data=null;
+ /* O manifesto fica embutido no corpo da Release. Isso evita buscar browser_download_url,
+    cujo redirecionamento para release-assets pode falhar por CORS no Android WebView. */
+ var embedded=String(release.body||'').match(/<!-- DARKWALL_OTA_BEGIN -->([\\s\\S]*?)<!-- DARKWALL_OTA_END -->/);
+ if(embedded){try{data=JSON.parse(embedded[1].trim())}catch(e){throw new Error('Manifesto OTA embutido inválido.')}}
+ else {
+  /* Compatibilidade temporária com Releases antigas, anteriores ao manifesto embutido. */
+  var asset=(release.assets||[]).find(function(a){return a.name==='darkwall-ota.json'});
+  if(!asset||!asset.browser_download_url)return null;
+  throw new Error('Esta publicação usa o manifesto antigo. Aguarde a próxima publicação corrigida.');
+ }
  if(data.schema!==1||!/^\d+\.\d+\.\d+$/.test(String(data.version||'')))throw new Error('Manifesto OTA inválido.');
  if(data.channel!==OTA_CHANNEL)throw new Error('Canal de atualização diferente do canal instalado.');
  var u=new URL(String(data.bundleUrl||''));
