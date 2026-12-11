@@ -144,7 +144,11 @@ window.addEventListener('darkwall:open-media-studio',async function(e){
  try{
   var src=await animUrl(w);if(!src)throw new Error('Vídeo original indisponível.');
   var r=await fetch(src,{mode:'cors',cache:'no-store'});if(!r.ok)throw new Error('Não foi possível carregar o vídeo ('+r.status+').');
-  var blob=await r.blob();if(!blob.size)throw new Error('O vídeo recebido está vazio.');
+  var blob=await r.blob();if(!blob.size)throw new Error('O arquivo recebido está vazio.');
+  if((w.animType||'').toLowerCase()==='gif'){
+   if(!root.DWS)throw new Error('Estúdio de imagem indisponível nesta versão.');
+   var gf=new File([blob],(w.title||'darkwall')+'.gif',{type:'image/gif'});root.DWS.novo();var gl=await root.DWS.addImage(gf);root.dispatchEvent(new CustomEvent('darkwall:studio-open'));root.dispatchEvent(new CustomEvent('dwstudio:select',{detail:{id:gl.id}}));return;
+  }
   if(!root.DWVideoEditor||!root.DWVideoEditor.openFromBlob)throw new Error('Estúdio de vídeo indisponível nesta versão.');
   root.DWVideoEditor.openFromBlob(blob,(w.title||'darkwall-video')+'.'+((w.animType||'mp4').toLowerCase()==='webm'?'webm':'mp4'));
  }catch(x){alert('Não foi possível abrir o vídeo no estúdio: '+(x.message||'erro de acesso'))}
