@@ -105,6 +105,14 @@ jobs:
             "createdAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           }
           EOF
+          cat > saida/release-notes.md <<'EOF'
+          Atualização automática do aplicativo DarkWall.
+          APK assinado + pacote web OTA. Atualizações web são instaladas no app; mudanças nativas exigem APK.
+
+          <!-- DARKWALL_OTA_BEGIN -->
+          EOF
+          cat saida/darkwall-ota.json >> saida/release-notes.md
+          printf '\n<!-- DARKWALL_OTA_END -->\n' >> saida/release-notes.md
           cat saida/darkwall-ota.json
 
       - name: Compilar APK de lançamento
@@ -135,9 +143,7 @@ jobs:
         with:
           tag_name: app-v${{ steps.version.outputs.code }}
           name: DarkWall Android ${{ steps.version.outputs.code }}
-          body: |
-            Atualização automática do aplicativo DarkWall.
-            APK assinado + pacote web OTA. Atualizações web são instaladas no app; mudanças nativas exigem APK.
+          body_path: saida/release-notes.md
           files: |
             saida/darkwall.apk
             saida/darkwall-web.zip
@@ -145,3 +151,8 @@ jobs:
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publicar manifesto no corpo da Release (compatível com WebView)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "app-v${{ steps.version.outputs.code }}" --notes-file saida/release-notes.md
