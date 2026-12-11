@@ -132,7 +132,7 @@ async function releaseManifest(){
  var release=await r.json(),data=null;
  /* O manifesto fica embutido no corpo da Release. Isso evita buscar browser_download_url,
     cujo redirecionamento para release-assets pode falhar por CORS no Android WebView. */
- var embedded=String(release.body||'').match(/<!-- DARKWALL_OTA_BEGIN -->([\\s\\S]*?)<!-- DARKWALL_OTA_END -->/);
+ var embedded=String(release.body||'').match(/<!-- DARKWALL_OTA_BEGIN -->([\s\S]*?)<!-- DARKWALL_OTA_END -->/);
  if(embedded){try{data=JSON.parse(embedded[1].trim())}catch(e){throw new Error('Manifesto OTA embutido inválido.')}}
  else {
   /* Compatibilidade temporária com Releases antigas, anteriores ao manifesto embutido. */
