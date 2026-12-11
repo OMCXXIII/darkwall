@@ -97,6 +97,7 @@ function perguntar(){return new Promise(function(res){
 async function escolheEfeito(){var on=await perguntar();if(on===null)return false;await P.setMotion({on:on});return true}
 
 /* Release metadata is parsed from the GitHub API response body to avoid WebView CORS redirects. */
+/* Trigger build using the synchronized release workflow. */
 /* Atualizações contínuas DarkWall:
    - OTA: HTML/CSS/JS via ZIP verificado por SHA-256 e distribuído nas Releases.
    - APK: obrigatório quando o manifesto indica alteração nativa.
