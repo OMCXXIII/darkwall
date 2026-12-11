@@ -48,6 +48,40 @@ jobs:
           DW_VERSION_CODE: ${{ steps.version.outputs.code }}
         run: bash android-app/montar.sh
 
+      - name: Gerar pacote OTA e manifesto
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DW_VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          set -euo pipefail
+          mkdir -p saida
+          (cd build-app/www && zip -qr ../../saida/darkwall-web.zip .)
+          SHA256=$(sha256sum saida/darkwall-web.zip | awk '{print $1}')
+          if [ "$GITHUB_REF_NAME" = "app-android" ]; then
+            NATIVE_REQUIRED=true
+            NATIVE_CODE="$DW_VERSION_CODE"
+          else
+            PREVIOUS_TAG=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -r '[.[] | select(.tag_name | startswith("app-v"))] | sort_by(.published_at) | last | .tag_name // empty')
+            NATIVE_CODE="${PREVIOUS_TAG#app-v}"
+            if ! [[ "$NATIVE_CODE" =~ ^[0-9]+$ ]]; then NATIVE_CODE="$DW_VERSION_CODE"; fi
+            NATIVE_REQUIRED=false
+          fi
+          BUNDLE_VERSION="$DW_VERSION_CODE.0.0"
+          BUNDLE_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/app-v$DW_VERSION_CODE/darkwall-web.zip"
+          cat > saida/darkwall-ota.json <<EOF
+          {
+            "schema": 1,
+            "channel": "development",
+            "version": "$BUNDLE_VERSION",
+            "nativeRequired": $NATIVE_REQUIRED,
+            "nativeVersionCode": $NATIVE_CODE,
+            "bundleUrl": "$BUNDLE_URL",
+            "sha256": "$SHA256",
+            "createdAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+          cat saida/darkwall-ota.json
+
       - name: Compilar APK de lançamento
         run: cd build-app/android && chmod +x gradlew && ./gradlew assembleRelease
 
@@ -78,8 +112,11 @@ jobs:
           name: DarkWall Android ${{ steps.version.outputs.code }}
           body: |
             Atualização automática do aplicativo DarkWall.
-            APK compilado com o conteúdo atual do site (main) e fontes Android (app-android).
-          files: saida/darkwall.apk
+            APK assinado + pacote web OTA. Atualizações web são instaladas no app; mudanças nativas exigem APK.
+          files: |
+            saida/darkwall.apk
+            saida/darkwall-web.zip
+            saida/darkwall-ota.json
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
