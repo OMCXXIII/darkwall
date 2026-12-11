@@ -15,8 +15,20 @@ open(p,'w',encoding='utf-8').write(s)
 PY
 cd build-app
 npm init -y >/dev/null
-npm install @capacitor/core@7.0.0 @capacitor/cli@7.0.0 @capacitor/android@7.0.0 @capacitor/app@7.0.0 @capacitor/browser@7.0.0
-echo '{"appId":"br.darkwall.app","appName":"DarkWall","webDir":"www"}' > capacitor.config.json
+npm install @capacitor/core@7.0.0 @capacitor/cli@7.0.0 @capacitor/android@7.0.0 @capacitor/app@7.0.0 @capacitor/browser@7.0.0 @capgo/capacitor-updater@7.53.0
+cat > capacitor.config.json <<EOF
+{
+  "appId": "br.darkwall.app",
+  "appName": "DarkWall",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "version": "${DW_VERSION_CODE:-1}.0.0"
+    }
+  }
+}
+EOF
 npx cap add android
 M=android/app/src/main
 J=$M/java/br/darkwall/app
