@@ -3,6 +3,8 @@ name: DarkWall Android Release
 on:
   push:
     branches: [main, app-android]
+    paths-ignore:
+      - '.github/workflows/darkwall-android-release.yml'
   workflow_dispatch:
 
 permissions:
