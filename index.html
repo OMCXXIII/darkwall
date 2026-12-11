@@ -244,7 +244,7 @@ button:disabled{opacity:.48;cursor:not-allowed}
 <div id="view"></div>
 <footer id="ft"></footer>
 <div id="pix" role="dialog" aria-modal="true" aria-label="Pagamento via Pix"></div><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><div id="modal" role="dialog" aria-modal="true" aria-labelledby="mt"><button class="nv" id="mpv" aria-label="Wallpaper anterior">‹</button><button class="nv r" id="mnx" aria-label="Próximo wallpaper">›</button><div id="big"><div id="clk"></div><div id="wm" class="lock" style="display:none"></div></div><div id="mt" style="color:#fff"></div><div id="mst"></div><div id="mi"></div>
-<div id="mact" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" id="mf">♡ Favoritar</button><button class="btn gold" id="md">Baixar</button><button class="btn" id="msh">↗ Compartilhar</button><button class="btn" id="mx">Fechar</button></div><div id="shp" style="display:none;flex-wrap:wrap;gap:8px;margin-top:8px"></div><div id="msoc"></div></div>
+<div id="mact" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" id="mf">♡ Favoritar</button><button class="btn gold" id="md">Baixar</button><button class="btn" id="mstudio" style="display:none">✦ Abrir no Studio</button><button class="btn" id="msh">↗ Compartilhar</button><button class="btn" id="mx">Fechar</button></div><div id="shp" style="display:none;flex-wrap:wrap;gap:8px;margin-top:8px"></div><div id="msoc"></div></div>
 
  <script>
 let D={items:[],pix:null,released:[],set:{nFeat:8,nNew:12}};
@@ -552,7 +552,7 @@ function admin(v){if(!user||!isAdmin)return connectUI(v);if(!admInit){admInit=tr
    if(a==='delok'){const ps=[w.url,w.thumb].filter(Boolean).map(u=>u.split('/'+BUCKET+'/')[1]).filter(Boolean);if(ps.length)await sb.storage.from(BUCKET).remove(ps);if(w.priv)await sb.storage.from(PRIV).remove([w.priv])}})}}
 function open(id){const w=all().find(x=>x.id===id);if(!w)return;cur=w;buying=null;const lock=!unl(w);
  $('big').style.cssText=bg(w.thumb?{url:w.thumb}:w);if(w.thumb&&w.url){const im=new Image();im.onload=()=>{if(cur===w)$('big').style.backgroundImage=`url('${safeUrl(w.url)}')`};im.src=w.url}const d=new Date();$('clk').innerHTML='<small>'+d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+'</small><b>'+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</b>';$('wm').style.display=lock?'flex':'none';$('mt').textContent=w.title+(w.premium?' · Premium':'');viewOnce(w);$('mst').innerHTML=mstHtml(w);$('msoc').innerHTML=socHtml('mini');$('mi').textContent='';if(w.url){const i2=new Image();i2.onload=()=>{if(cur===w)$('mi').textContent=i2.naturalWidth+'×'+i2.naturalHeight+' px · '+(w.url.split('?')[0].split('.').pop()||'jpg').toUpperCase()};i2.src=w.url}
- $('mf').textContent=favs.includes(w.id)?'♥ Favorito':'♡ Favoritar';$('md').textContent=lock?'Comprar '+brl(price(w)):'Baixar';$('shp').style.display='none';if(!$('modal').classList.contains('on'))lastFocus=document.activeElement;$('modal').classList.add('on');$('md').focus()}
+ $('mf').textContent=favs.includes(w.id)?'♥ Favorito':'♡ Favoritar';$('md').textContent=lock?'Comprar '+brl(price(w)):'Baixar';$('mstudio').style.display=lock?'none':'inline-flex';$('shp').style.display='none';if(!$('modal').classList.contains('on'))lastFocus=document.activeElement;$('modal').classList.add('on');$('md').focus()}
 const IN_APP=/FBAN|FBAV|Instagram|Line\/|MicroMessenger|TikTok|Snapchat|Twitter/i.test(navigator.userAgent||'');
 const forceDl=(u,n)=>{try{const x=new URL(u,location.href);if(/supabase\.co$/.test(x.hostname)&&x.pathname.indexOf('/storage/v1/object/')===0){x.searchParams.set('download',n||'wallpaper');return x.href}}catch(e){}return u};
 async function fetchImg(src){
@@ -604,6 +604,17 @@ $('msh').onclick=()=>{const p=$('shp');if(p.style.display==='flex'){p.style.disp
  if($('snt'))$('snt').onclick=async()=>{try{await navigator.share({title:w.title,text:decodeURIComponent(t),url:shareUrl(w)});bump(w,'shares')}catch(e){}};
  p.onclick=e=>{if(e.target.dataset.s)bump(w,'shares')}};
 $('md').onclick=()=>{if(!unl(cur))buyOpen(cur);else download(cur)};
+$('mstudio').onclick=async()=>{const w=cur;if(!w||!unl(w)){say('Libere ou compre este wallpaper antes de abrir no Studio.');return}
+ const b=$('mstudio'),old=b.textContent;b.disabled=true;b.textContent='Preparando mídia…';
+ try{
+  if(w.anim||w.animPriv){window.dispatchEvent(new CustomEvent('darkwall:open-media-studio',{detail:{id:w.id}}));return}
+  const src=await dlUrl(w);if(!src)throw {message:'Imagem original indisponível.'};
+  const blob=await fetchImg(src);const ext=(blob.type.split('/')[1]||'png').replace('jpeg','jpg');
+  const file=new File([blob],(w.title||'darkwall').replace(/[^a-z0-9_-]+/gi,'_')+'.'+ext,{type:blob.type});
+  DWS.novo();const layer=await DWS.addImage(file);window.dispatchEvent(new CustomEvent('darkwall:studio-open'));window.dispatchEvent(new CustomEvent('dwstudio:select',{detail:{id:layer.id}}));
+ }catch(e){alert('Não foi possível abrir no Studio: '+(e&&e.message||'falha ao carregar mídia'))}
+ finally{b.disabled=false;b.textContent=old}
+};
 $('view').innerHTML='<div class="empty">Carregando…</div>';$('soch').innerHTML=socHtml('mini');$('ft').innerHTML='<div class="soc">'+socHtml('full')+'</div><p>© DarkWall · Wallpapers gratuitos e premium</p><p style="opacity:.45;font-size:11px">versão 2026.12.04 · Cinematic 2.0</p>';
 (async()=>{
  try{
