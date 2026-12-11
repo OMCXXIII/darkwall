@@ -8,6 +8,7 @@
    - Download: baixa a animação original, sem áudio. A música nunca vai no download.
    - Item pago: a animação fica no espaço privado e só sai para quem comprou (função order-access, which:'anim'). */
 (function(){
+var root=window;
 var REQ=[typeof $,typeof all,typeof card,typeof open,typeof download,typeof renderMain,typeof mgRefresh,typeof commit,typeof run,typeof sb,typeof unl,typeof fn,typeof BUCKET,typeof PRIV,typeof items,typeof bump];
 if(REQ.indexOf('undefined')>-1){console.warn('[DarkWall] mídia: módulos base não encontrados');return}
 
@@ -137,6 +138,22 @@ download=async function(w){
  finally{if(btn){btn.disabled=false;btn.textContent=old}}};
 
 
+/* Abrir mídia liberada/comprada no estúdio de vídeo. O acesso privado continua passando por order-access. */
+window.addEventListener('darkwall:open-media-studio',async function(e){
+ var id=e.detail&&e.detail.id,w=all().find(function(x){return x.id===id});
+ if(!w||!unl(w)||!isAnim(w)){alert('Este vídeo ainda não está liberado para edição.');return}
+ try{
+  var src=await animUrl(w);if(!src)throw new Error('Vídeo original indisponível.');
+  var r=await fetch(src,{mode:'cors',cache:'no-store'});if(!r.ok)throw new Error('Não foi possível carregar o vídeo ('+r.status+').');
+  var blob=await r.blob();if(!blob.size)throw new Error('O arquivo recebido está vazio.');
+  if((w.animType||'').toLowerCase()==='gif'){
+   if(!root.DWS)throw new Error('Estúdio de imagem indisponível nesta versão.');
+   var gf=new File([blob],(w.title||'darkwall')+'.gif',{type:'image/gif'});root.DWS.novo();var gl=await root.DWS.addImage(gf);root.dispatchEvent(new CustomEvent('darkwall:studio-open'));root.dispatchEvent(new CustomEvent('dwstudio:select',{detail:{id:gl.id}}));return;
+  }
+  if(!root.DWVideoEditor||!root.DWVideoEditor.openFromBlob)throw new Error('Estúdio de vídeo indisponível nesta versão.');
+  root.DWVideoEditor.openFromBlob(blob,(w.title||'darkwall-video')+'.'+((w.animType||'mp4').toLowerCase()==='webm'?'webm':'mp4'));
+ }catch(x){alert('Não foi possível abrir o vídeo no estúdio: '+(x.message||'erro de acesso'))}
+});
 /* capa automática: primeiro quadro do vídeo vira a imagem parada (miniatura, prévia e original) */
 var FR=new WeakMap();
 function isVid(f){return !!f&&(/^video\//.test(f.type||'')||/\.(mp4|webm)$/i.test(f.name||''))}
