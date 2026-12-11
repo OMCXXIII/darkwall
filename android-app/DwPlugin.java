@@ -76,6 +76,39 @@ public class DwPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void applyLocalVideo(PluginCall call) {
+        String path = call.getString("path");
+        if (path == null || path.trim().isEmpty()) {
+            call.reject("Vídeo local inválido.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                File base = getContext().getCacheDir().getCanonicalFile();
+                File selected = new File(path).getCanonicalFile();
+                if (!selected.getPath().startsWith(base.getPath() + File.separator) || !selected.isFile()) {
+                    throw new Exception("O vídeo selecionado não está disponível no cache seguro do aplicativo.");
+                }
+                if (selected.length() <= 0 || selected.length() > 500L * 1024L * 1024L) {
+                    throw new Exception("Vídeo vazio ou maior que 500 MB.");
+                }
+                String ext = "mp4";
+                int dot = selected.getName().lastIndexOf('.');
+                if (dot > 0) {
+                    String candidate = selected.getName().substring(dot + 1).toLowerCase();
+                    if (candidate.matches("mp4|webm|mov|3gp|m4v")) ext = candidate;
+                }
+                try (InputStream in = new java.io.FileInputStream(selected)) {
+                    save(in, ext);
+                }
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("Não foi possível aplicar o vídeo escolhido: " + e.getMessage());
+            }
+        }).start();
+    }
+
+    @PluginMethod
     public void saveMedia(PluginCall call) {
         String data = call.getString("data");
         String name = call.getString("fileName", "darkwall-export.mp4");
