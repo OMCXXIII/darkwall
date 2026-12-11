@@ -57,13 +57,28 @@ new MutationObserver(function(){if(!m.classList.contains('on'))quer=null;paint()
  .observe(m,{attributes:true,childList:true,subtree:true,characterData:true});
 paint();
 
-/* foto do próprio usuário com o mesmo efeito (não passa por compartilhamento nem é enviada a servidor) */
-var mf=document.createElement('button');mf.type='button';mf.className='chip';mf.textContent='🖼 Usar minha foto';
+/* mídia própria: foto ou vídeo escolhido no aparelho; nada é enviado ao servidor */
+var mf=document.createElement('button');mf.type='button';mf.className='chip';mf.textContent='＋ Usar minha imagem ou vídeo';
 mf.style.cssText='display:block;margin:8px auto';
 var v=document.getElementById('view');v.parentNode.insertBefore(mf,v);
-mf.onclick=function(){mf.disabled=true;
- escolheEfeito().then(function(ok){if(ok)return P.pick()}).catch(function(x){alert((x&&x.message)||'Não foi possível usar a foto.')})
-  .then(function(){mf.disabled=false})};
+mf.onclick=async function(){
+ if(mf.disabled)return;mf.disabled=true;
+ try{
+  var videoChoice=confirm('Como deseja adicionar seu plano de fundo?\\n\\nOK = escolher VÍDEO\\nCancelar = escolher IMAGEM');
+  if(videoChoice){
+   if(typeof P.pickVideo!=='function'||typeof P.applyLocalVideo!=='function')throw new Error('A seleção de vídeo exige a versão Android atualizada do DarkWall.');
+   var picked=await P.pickVideo();
+   if(!picked||picked.cancelled)return;
+   if(!picked.path)throw new Error('O Android não retornou o arquivo de vídeo.');
+   await P.applyLocalVideo({path:picked.path});
+   alert('Vídeo enviado para aplicação como plano de fundo animado.');
+  }else{
+   var ok=await escolheEfeito();if(!ok)return;
+   await P.pick();
+  }
+ }catch(x){alert((x&&x.message)||'Não foi possível usar a mídia selecionada.')}
+ finally{mf.disabled=false}
+};
 
 /* pergunta, na hora de aplicar uma foto, se quer o efeito de profundidade ou a imagem fixa */
 function perguntar(){return new Promise(function(res){
