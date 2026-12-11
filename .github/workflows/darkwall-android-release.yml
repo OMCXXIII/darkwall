@@ -151,3 +151,8 @@ jobs:
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publicar manifesto no corpo da Release (compatível com WebView)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "app-v${{ steps.version.outputs.code }}" --notes-file saida/release-notes.md
