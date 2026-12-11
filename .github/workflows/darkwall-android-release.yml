@@ -83,12 +83,21 @@ jobs:
             PREVIOUS_NATIVE_COMMIT=$(jq -r '.nativeCommit // empty' "$RUNNER_TEMP/previous-ota.json")
             PREVIOUS_NATIVE_CODE=$(jq -r '.nativeVersionCode // 0' "$RUNNER_TEMP/previous-ota.json")
           fi
-          if [ -z "$PREVIOUS_NATIVE_COMMIT" ] || [ "$ANDROID_COMMIT" != "$PREVIOUS_NATIVE_COMMIT" ]; then
+          NATIVE_CHANGED=true
+          if [ -n "$PREVIOUS_NATIVE_COMMIT" ] && git -C android-native cat-file -e "$PREVIOUS_NATIVE_COMMIT^{commit}" 2>/dev/null; then
+            NATIVE_FILES_CHANGED=$(git -C android-native diff --name-only "$PREVIOUS_NATIVE_COMMIT" "$ANDROID_COMMIT" -- \
+              android-app/DwDepth.java android-app/DwPlugin.java android-app/DwService.java \
+              android-app/MainActivity.java android-app/dw_wallpaper.xml)
+            if [ -z "$NATIVE_FILES_CHANGED" ]; then NATIVE_CHANGED=false; fi
+          fi
+          if [ "$NATIVE_CHANGED" = true ]; then
             NATIVE_REQUIRED=true
             NATIVE_CODE="$DW_VERSION_CODE"
+            NATIVE_COMMIT="$ANDROID_COMMIT"
           else
             NATIVE_REQUIRED=false
             NATIVE_CODE="$PREVIOUS_NATIVE_CODE"
+            NATIVE_COMMIT="$PREVIOUS_NATIVE_COMMIT"
           fi
           BUNDLE_VERSION="$DW_VERSION_CODE.0.0"
           BUNDLE_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/app-v$DW_VERSION_CODE/darkwall-web.zip"
@@ -99,7 +108,7 @@ jobs:
             "version": "$BUNDLE_VERSION",
             "nativeRequired": $NATIVE_REQUIRED,
             "nativeVersionCode": $NATIVE_CODE,
-            "nativeCommit": "$ANDROID_COMMIT",
+            "nativeCommit": "$NATIVE_COMMIT",
             "bundleUrl": "$BUNDLE_URL",
             "sha256": "$SHA256",
             "createdAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
