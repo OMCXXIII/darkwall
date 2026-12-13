@@ -165,3 +165,21 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release edit "app-v${{ steps.version.outputs.code }}" --notes-file saida/release-notes.md
+
+      - name: Publicar manifesto estático na branch ota (sem limite da API do GitHub)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          WORK="$GITHUB_WORKSPACE"
+          OTA_DIR="$RUNNER_TEMP/ota"
+          rm -rf "$OTA_DIR" && mkdir -p "$OTA_DIR"
+          cp "$WORK/saida/darkwall-ota.json" "$OTA_DIR/darkwall-ota.json"
+          cd "$OTA_DIR"
+          git init -q
+          git checkout -q -b ota
+          git config user.name "darkwall-bot"
+          git config user.email "darkwall-bot@users.noreply.github.com"
+          git add darkwall-ota.json
+          git commit -q -m "OTA app-v${{ steps.version.outputs.code }}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ota
