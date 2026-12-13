@@ -124,28 +124,44 @@ function appReady(){
    .catch(function(e){otaLog('error','Falha ao confirmar inicialização: '+(e.message||e))});
  }
 }
-async function releaseManifest(){
+function validarManifesto(data){
+ if(!data||data.schema!==1||!/^\d+\.\d+\.\d+$/.test(String(data.version||'')))throw new Error('Manifesto OTA inválido.');
+ if(data.channel!==OTA_CHANNEL)throw new Error('Canal de atualização diferente do canal instalado.');
+ var u=new URL(String(data.bundleUrl||''));
+ if(u.protocol!=='https:'||u.hostname!=='github.com')throw new Error('Origem do pacote OTA não autorizada.');
+ if(!/^[a-f0-9]{64}$/i.test(String(data.sha256||'')))throw new Error('Hash SHA-256 inválido.');
+ return data;
+}
+/* 1) Fonte principal: arquivo estático na branch "ota" (raw.githubusercontent.com).
+      Não usa a API do GitHub, que bloqueia com 403 após 60 consultas/hora por IP sem login. */
+async function manifestoEstatico(){
+ var bucket=Math.floor(Date.now()/300000);
+ var r=await fetch('https://raw.githubusercontent.com/OMCXXIII/darkwall/ota/darkwall-ota.json?b='+bucket,{cache:'no-store'});
+ if(!r.ok)throw new Error('manifesto estático indisponível ('+r.status+')');
+ return validarManifesto(await r.json());
+}
+/* 2) Reserva: corpo da Release pela API (mantido para publicações anteriores à branch "ota"). */
+async function manifestoApi(){
  var r=await fetch('https://api.github.com/repos/OMCXXIII/darkwall/releases/latest',{
   headers:{'Accept':'application/vnd.github+json'},cache:'no-store'
  });
- if(!r.ok)throw new Error('Não foi possível consultar a publicação ('+r.status+').');
+ if(!r.ok){var er=new Error('Não foi possível consultar a publicação ('+r.status+').');er.status=r.status;throw er}
  var release=await r.json(),data=null;
  /* O manifesto fica embutido no corpo da Release. Isso evita buscar browser_download_url,
     cujo redirecionamento para release-assets pode falhar por CORS no Android WebView. */
  var embedded=String(release.body||'').match(/<!-- DARKWALL_OTA_BEGIN -->([\s\S]*?)<!-- DARKWALL_OTA_END -->/);
  if(embedded){try{data=JSON.parse(embedded[1].trim())}catch(e){throw new Error('Manifesto OTA embutido inválido.')}}
  else {
-  /* Compatibilidade temporária com Releases antigas, anteriores ao manifesto embutido. */
   var asset=(release.assets||[]).find(function(a){return a.name==='darkwall-ota.json'});
   if(!asset||!asset.browser_download_url)return null;
   throw new Error('Esta publicação usa o manifesto antigo. Aguarde a próxima publicação corrigida.');
  }
- if(data.schema!==1||!/^\d+\.\d+\.\d+$/.test(String(data.version||'')))throw new Error('Manifesto OTA inválido.');
- if(data.channel!==OTA_CHANNEL)throw new Error('Canal de atualização diferente do canal instalado.');
- var u=new URL(String(data.bundleUrl||''));
- if(u.protocol!=='https:'||u.hostname!=='github.com')throw new Error('Origem do pacote OTA não autorizada.');
- if(!/^[a-f0-9]{64}$/i.test(String(data.sha256||'')))throw new Error('Hash SHA-256 inválido.');
- return data;
+ return validarManifesto(data);
+}
+async function releaseManifest(){
+ try{return await manifestoEstatico()}
+ catch(e){otaLog('info','Manifesto estático não usado: '+((e&&e.message)||e)+'. Tentando a API.')}
+ return manifestoApi();
 }
 async function abrirAPK(){
  var url='https://github.com/OMCXXIII/darkwall/releases/latest/download/darkwall.apk';
@@ -155,8 +171,9 @@ async function abrirAPK(){
 }
 async function verificarAtualizacao(){
  if(!C.isNativePlatform||!C.isNativePlatform())return;
- var agora=Date.now(),chave='dw_ota_check',ultima=Number(localStorage.getItem(chave)||0);
+ var agora=Date.now(),chave='dw_ota_check',pausa='dw_ota_retry',ultima=Number(localStorage.getItem(chave)||0);
  if(agora-ultima<15*60*1000)return;
+ if(agora<Number(localStorage.getItem(pausa)||0))return;
  try{
   if(!P||typeof P.getVersion!=='function')return;
   var instalada=await P.getVersion(),nativeCode=Number(instalada.versionCode)||0;
@@ -202,9 +219,16 @@ async function verificarAtualizacao(){
   otaLog('info','Pacote '+manifest.version+' baixado, validado e agendado para ativação.');
   alert('Atualização '+manifest.version+' baixada e validada. Ela será ativada quando você sair e abrir novamente o DarkWall. Se a inicialização falhar, o sistema tentará voltar à versão anterior.');
  }catch(e){
+  var msg=(e&&e.message)||'Erro desconhecido',limite=(e&&(e.status===403||e.status===429))||/\((403|429)\)/.test(msg);
+  /* Falha NÃO pode gerar nova consulta a cada abertura do app: registra a tentativa e espera. */
+  try{localStorage.setItem(chave,String(agora));localStorage.setItem(pausa,String(agora+(limite?60:15)*60*1000))}catch(x){}
+  otaLog('error',msg);
+  if(limite){
+   otaBadge('Atualização adiada · limite de consultas do GitHub · nova tentativa em 1 h · versão atual preservada');
+   return;
+  }
   otaBadge('Falha na atualização · a versão atual foi preservada');
-  otaLog('error',(e&&e.message)||'Erro desconhecido');
-  alert('Não foi possível concluir a atualização: '+((e&&e.message)||'erro desconhecido')+'. O DarkWall continuará usando a versão atual.');
+  alert('Não foi possível concluir a atualização: '+msg+'. O DarkWall continuará usando a versão atual.');
  }
 }
 window.dwCheckOta=verificarAtualizacao;
