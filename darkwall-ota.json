@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "channel": "development",
+  "version": "200087.0.0",
+  "nativeRequired": false,
+  "nativeVersionCode": 200086,
+  "nativeCommit": "39f7a657dc28074c7bde6882135e130550fc09df",
+  "bundleUrl": "https://github.com/OMCXXIII/darkwall/releases/download/app-v200087/darkwall-web.zip",
+  "sha256": "04b39c1e803d7874c7a3788d76ff099eb16097cc51b4a84a652064dabe4adb66",
+  "createdAt": "2026-12-15T03:09:26Z"
+}
