@@ -66,17 +66,131 @@ function redes(){var w=cur,p=$('shp'),u=shareUrl(w),e=encodeURIComponent,msg='Ol
  var ok=document.createElement('button');ok.type='button';ok.id='dw-confirm-share';ok.className='btn gold';
  ok.style.cssText='grid-column:1/-1;min-height:46px;width:100%';ok.onclick=confirmaCompartilhamento;
  ok.textContent='Aguarde para confirmar · 20 s';p.appendChild(ok);
- p.style.display='grid';p.style.gridTemplateColumns='1fr 1fr';p.style.gap='8px';pintaShare();setTimeout(mostraPainel,60)}
+
+function redes(liberar){
+ var w=cur,p=$('shp');
+ if(!w||!p)return;
+
+ var u=shareUrl(w),e=encodeURIComponent;
+ var msg='Olha este conteúdo no DarkWall: '+w.title+' ';
+ p.onclick=null;
+ p.innerHTML='';
+
+ function botao(texto,acao){
+  var b=document.createElement('button');
+  b.type='button';
+  b.className='btn';
+  b.textContent=texto;
+  b.style.cssText='grid-column:1/-1;width:100%;min-height:46px';
+  b.onclick=acao;
+  p.appendChild(b);
+  return b;
+ }
+
+ var titulo=document.createElement('div');
+ titulo.style.cssText='grid-column:1/-1;text-align:center;color:#fff;font-weight:700';
+ titulo.textContent=liberar
+  ?'🔓 Compartilhe para liberar o download'
+  :'🔗 Compartilhe este conteúdo e divulgue seu link individual';
+ p.appendChild(titulo);
+
+ // Copiar link individual: não inicia o temporizador.
+ botao('📋 Copiar link individual',async function(){
+  try{
+   await navigator.clipboard.writeText(u);
+   this.textContent='✓ Link copiado!';
+  }catch(x){
+   prompt('Copie seu link individual:',u);
+  }
+ });
+
+ // Compartilhamento nativo do celular: também não inicia o desbloqueio.
+ if(navigator.share){
+  botao('↗ Compartilhar em outros aplicativos',async function(){
+   try{
+    await navigator.share({
+     title:w.title||'DarkWall',
+     text:msg,
+     url:u
+    });
+   }catch(x){
+    if(x&&x.name!=='AbortError')console.warn('Compartilhamento:',x);
+   }
+  });
+ }
+
+ var subtitulo=document.createElement('div');
+ subtitulo.style.cssText='grid-column:1/-1;color:#bbb;font-size:12px;text-align:center';
+ subtitulo.textContent=liberar
+  ?'Escolha uma rede e depois confirme para iniciar a liberação.'
+  :'O link já contém seu código de parceiro, quando disponível.';
+ p.appendChild(subtitulo);
+
+ [
+  ['WhatsApp','#128C4A','https://wa.me/?text='+e(msg+u)],
+  ['Instagram Direct','#C13584','https://www.instagram.com/direct/inbox/',1],
+  ['Facebook','#1877F2','https://www.facebook.com/sharer/sharer.php?u='+e(u)],
+  ['TikTok mensagens','#222','https://www.tiktok.com/messages',1],
+  ['Pinterest','#BD081C','https://www.pinterest.com/pin/create/button/?url='+e(u)+'&description='+e((w.seo&&w.seo.pin)||w.title)+(w.url?'&media='+e(new URL(w.url,location.href).href):'')]
+ ].forEach(function(r){
+  var a=document.createElement('a');
+  a.target='_blank';
+  a.rel='noopener';
+  a.href=r[2];
+  a.textContent=r[0]+(r[3]?' · cole o link':'');
+  a.style.cssText='display:flex;align-items:center;justify-content:center;min-height:46px;padding:6px 10px;border-radius:12px;color:#fff;font-weight:600;text-align:center;text-decoration:none;background:'+r[1];
+
+  a.onclick=function(){
+   // Só o fluxo de desbloqueio inicia a contagem.
+   if(liberar)registraTentativa(w);
+
+   if(r[3]){
+    var f=function(){prompt('Copie o link individual:',u)};
+    try{
+     navigator.clipboard.writeText(u).catch(f);
+    }catch(x){f()}
+   }
+  };
+
+  p.appendChild(a);
+ });
+
+ // Confirmação e temporizador só aparecem no fluxo de desbloqueio.
+ if(liberar){
+  var ok=document.createElement('button');
+  ok.type='button';
+  ok.id='dw-confirm-share';
+  ok.className='btn gold';
+  ok.style.cssText='grid-column:1/-1;min-height:46px;width:100%';
+  ok.onclick=confirmaCompartilhamento;
+  ok.textContent='Aguarde para confirmar · 20 s';
+  p.appendChild(ok);
+  pintaShare();
+ }
+
+ p.style.display='grid';
+ p.style.gridTemplateColumns='1fr 1fr';
+ p.style.gap='8px';
+ setTimeout(mostraPainel,60);
+}
+
 /* O painel nasce depois do conteúdo e a barra de botões é fixa no rodapé: sem rolar, ele abria fora da tela. */
 function mostraPainel(){var p=$('shp'),m=$('modal'),bar=$('mact');if(!p||!m||p.style.display==='none')return;
  var r=p.getBoundingClientRect(),bt=bar?bar.getBoundingClientRect().top:innerHeight,d=Math.min(r.bottom-bt+10,r.top-10);
  if(d>1)m.scrollBy({top:d,behavior:'smooth'})}
-$('msh').onclick=function(){var p=$('shp');if(p.style.display==='grid'){p.style.display='none';return}redes()};
-md.onclick=function(ev){if(!travado())return _dl.call(this,ev);redes()};
+$('msh').onclick=function(){
+ var p=$('shp');
+ if(p.style.display==='grid'){p.style.display='none';return}
+ redes(false);
+};
+md.onclick=function(ev){
+ if(!travado())return _dl.call(this,ev);
+ redes(true);
+};
 var studio=$('mstudio'),studioHandler=studio&&studio.onclick;
 if(studio)studio.onclick=function(ev){
  if(!cur||!unl(cur)){if(cur&&cur.premium)buyOpen(cur);return}
- if(travado()){redes();return}
+ if(travado()){redes(true);return}
  if(typeof studioHandler==='function')return studioHandler.call(this,ev)
 };
 
@@ -93,7 +207,7 @@ document.addEventListener('click',function(ev){
  }
  if(travado()){
   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
-  redes();
+  redes(true);
  }
 },true);
 
@@ -117,7 +231,7 @@ function pct(){var p=Math.round(+(D.set&&D.set.shareOff)||0);return p>0&&p<=90?p
 function comOff(w){return Math.round(Math.round(price(w)*100)*(100-pct())/100)/100}
 function vale(id){var w=all().find(function(x){return x.id===id});return !!(w&&w.premium&&pct()&&tem(shared,id))}
 var md2=document.createElement('button');md2.className='btn gold';md.insertAdjacentElement('afterend',md2);
-md2.onclick=function(){var w=cur;if(wait[w.id])return;if(!tem(shared,w.id)){var m=ls.get('dw_orders',{});Object.keys(m).forEach(function(k){if(m[k].wid===w.id&&(m[k].st||'pending')==='pending')m[k].sup=1});ls.set('dw_orders',m);redes()}else buyOpen(w)};
+md2.onclick=function(){var w=cur;if(wait[w.id])return;if(!tem(shared,w.id)){var m=ls.get('dw_orders',{});Object.keys(m).forEach(function(k){if(m[k].wid===w.id&&(m[k].st||'pending')==='pending')m[k].sup=1});ls.set('dw_orders',m);redes(true)}else buyOpen(w)};
 var _buy=buyOpen;
 buyOpen=function(w){return _buy(w&&vale(w.id)?Object.assign({},w,{price:comOff(w)}):w)};
 var _fn=fn;
