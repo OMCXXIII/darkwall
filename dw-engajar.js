@@ -1,7 +1,7 @@
 /* DarkWall · curtida separada da lista de desejos + grátis liberado ao compartilhar.
    Carregar DEPOIS de dw-midia.js. */
 (function(){
-if([typeof card,typeof toggleFav,typeof bump,typeof nav,typeof render,typeof favs].indexOf('undefined')>-1)return;
+if([typeof card,typeof bump,typeof nav,typeof render,typeof favs].indexOf('undefined')>-1)return;
 var LBL='🔒 Compartilhe para baixar',likes=ls.get('dw_likes',[]),shared=ls.get('dw_shared',[]);
 var tem=function(l,id){return l.indexOf(id)>-1};
 
