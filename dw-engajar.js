@@ -1,3 +1,4 @@
+
 /* DarkWall · curtida separada da lista de desejos + grátis liberado ao compartilhar.
    Carregar DEPOIS de dw-midia.js. */
 (function(){
@@ -49,24 +50,6 @@ setInterval(function(){if(document.hidden)return;
   if(cur&&cur.id===id&&!cur.premium&&$('modal').classList.contains('on'))download(cur)});
  pintaShare()
 },500);
-function redes(){var w=cur,p=$('shp'),u=shareUrl(w),e=encodeURIComponent,msg='Olha esse wallpaper no DarkWall: '+w.title;
- p.onclick=null;p.innerHTML='';
- var av=document.createElement('div');av.style.cssText='grid-column:1/-1;text-align:center;color:#fff';
- av.textContent=w.premium&&pct()?'Compartilhe e ganhe '+pct()+'% de desconto':'Compartilhe para liberar a imagem';p.appendChild(av);
- [['WhatsApp','#128C4A','https://wa.me/?text='+e(msg+' '+u)],
-  ['Instagram Direct','#C13584','https://www.instagram.com/direct/inbox/',1],
-  ['Facebook','#1877F2','https://www.facebook.com/sharer/sharer.php?u='+e(u)],
-  ['TikTok mensagens','#222','https://www.tiktok.com/messages',1],
-  ['Pinterest','#BD081C','https://www.pinterest.com/pin/create/button/?url='+e(u)+'&description='+e((w.seo&&w.seo.pin)||w.title)+(w.url?'&media='+e(new URL(w.url,location.href).href):'')]
- ].forEach(function(r){var a=document.createElement('a');a.target='_blank';a.rel='noopener';a.href=r[2];
-  a.textContent=r[0]+(r[3]?' · cole o link':'');
-  a.style.cssText='display:flex;align-items:center;justify-content:center;min-height:46px;padding:6px 10px;border-radius:12px;color:#fff;font-weight:600;text-align:center;text-decoration:none;background:'+r[1];
-  a.onclick=function(){registraTentativa(w);if(r[3]){var f=function(){prompt('Copie o link:',u)};try{navigator.clipboard.writeText(u).catch(f)}catch(x){f()}}};
-  p.appendChild(a)});
- var ok=document.createElement('button');ok.type='button';ok.id='dw-confirm-share';ok.className='btn gold';
- ok.style.cssText='grid-column:1/-1;min-height:46px;width:100%';ok.onclick=confirmaCompartilhamento;
- ok.textContent='Aguarde para confirmar · 20 s';p.appendChild(ok);
-
 function redes(liberar){
  var w=cur,p=$('shp');
  if(!w||!p)return;
@@ -222,10 +205,40 @@ function pinta(){if(!cur)return;
  txt(mf,tem(likes,cur.id)?'♥ Gostei':'♡ Gostei');
  txt(ml,tem(favs,cur.id)?'★ Na lista de desejos':'☆ Lista de desejos');
  var n=falta(cur.id);
- if(n&&!cur.premium&&!isAdmin){md.disabled=travei=true;txt(md,'⏳ Liberando em '+n+' s');return}
- if(travei){md.disabled=travei=false;if(!cur.premium&&!travado())txt(md,'Baixar')}
- if(travado())txt(md,LBL);else if(md.textContent===LBL)txt(md,'Baixar');
- if(n&&cur.premium&&pct())txt(md2,'⏳ Desconto em '+n+' s')}
+
+ // Conteúdo grátis: durante a liberação, o botão de baixar fica realmente bloqueado.
+ if(n&&!cur.premium&&!isAdmin){
+  md.disabled=true;
+  travei=true;
+  md.setAttribute('aria-disabled','true');
+  txt(md,'🔒 Aguarde para baixar · '+n+' s');
+  return;
+ }
+
+ // Ao terminar a contagem, o botão volta a responder normalmente.
+ if(travei){
+  md.disabled=false;
+  travei=false;
+  md.removeAttribute('aria-disabled');
+ }
+
+ if(travado()){
+  md.disabled=false; // permite abrir o painel de compartilhamento
+  txt(md,LBL);
+ }else{
+  txt(md,'Baixar');
+ }
+
+ // Arte premium: a contagem controla somente a oferta de desconto,
+ // não o botão de compra/download pago.
+ if(cur.premium&&pct()){
+  md2.disabled=!!n;
+  if(n)txt(md2,'🔒 Desconto em '+n+' s');
+  else if(!tem(shared,cur.id))txt(md2,'Compartilhe e ganhe '+pct()+'% OFF');
+ }else{
+  md2.disabled=false;
+ }
+}
 /* desconto por compartilhar (arte paga avulsa). A porcentagem é definida no admin. */
 function pct(){var p=Math.round(+(D.set&&D.set.shareOff)||0);return p>0&&p<=90?p:0}
 function comOff(w){return Math.round(Math.round(price(w)*100)*(100-pct())/100)/100}
