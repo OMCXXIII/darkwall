@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://omcxxiii.github.io/darkwall/sitemap.xml
+Sitemap: https://omcxxiii.github.io/darkwall/video-sitemap.xml
