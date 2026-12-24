@@ -170,35 +170,51 @@
   }
 
   function painelTrafego() {
-    var view = document.getElementById('view');
-    if (!view) return null;
+  var view = document.getElementById('view');
+  if (!view) return null;
 
-    var paineis = view.querySelectorAll('.panel');
+  // Procura somente os cartões principais do admin.
+  var paineis = view.querySelectorAll(':scope > .panel');
 
-    for (var i = 0; i < paineis.length; i++) {
-      if ((paineis[i].textContent || '').indexOf('Tráfego do site') !== -1) {
-        return paineis[i];
-      }
+  for (var i = 0; i < paineis.length; i++) {
+    var titulo = paineis[i].querySelector(':scope > b');
+
+    if (
+      titulo &&
+      titulo.textContent.indexOf('Tráfego do site') !== -1
+    ) {
+      return paineis[i];
     }
-
-    return null;
   }
+
+  return null;
+}
 
   function criarArea() {
-    var painel = painelTrafego();
-    if (!painel) return null;
+  var painel = painelTrafego();
+  if (!painel) return null;
 
-    var area = painel.querySelector('#dw-analytics-events');
+  var area = document.getElementById('dw-analytics-events');
 
-    if (!area) {
-      area = document.createElement('section');
-      area.id = 'dw-analytics-events';
-      area.className = 'dwav';
-      painel.appendChild(area);
-    }
+  if (!area) {
+    // Cria um cartão independente para o rastreador.
+    var novoPainel = document.createElement('div');
 
-    return area;
+    novoPainel.id = 'dw-analytics-panel';
+    novoPainel.className = 'panel dwav-panel';
+
+    area = document.createElement('section');
+    area.id = 'dw-analytics-events';
+    area.className = 'dwav';
+
+    novoPainel.appendChild(area);
+
+    // Insere o rastreador abaixo do cartão de tráfego.
+    painel.insertAdjacentElement('afterend', novoPainel);
   }
+
+  return area;
+}
 
   function estilo() {
     if (document.getElementById('dw-analytics-admin-style')) return;
@@ -206,7 +222,26 @@
     var s = document.createElement('style');
     s.id = 'dw-analytics-admin-style';
     s.textContent = `
-      #dw-analytics-events{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+      #dw-analytics-panel{
+  display:block!important;
+  position:relative;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  clear:both;
+  margin:12px 0;
+}
+
+#dw-analytics-events{
+  display:block;
+  position:relative;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+}
       .dwav-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
       .dwav-head p{margin:4px 0}
       .dwav-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
