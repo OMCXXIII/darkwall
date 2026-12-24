@@ -1,47 +1,222 @@
-/* DarkWall · tráfego v2: sessões, visitantes únicos e origem. Aditivo: o contador antigo (dw_visit) continua. */
-(function(){
-if(typeof admin!=='function'){console.warn('[DarkWall] tráfego v2: base não encontrada');return}
-function uid(){return crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(c){return(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)})}
-function guarda(st,k){try{var v=window[st].getItem(k);if(!v){v=uid();window[st].setItem(k,v)}return v}catch(e){return uid()}}
-function registrar(){
- try{if(isAdmin||location.hash==='#admin'||sessionStorage.getItem('dw_v2'))return}catch(e){}
- if(!sb)return;var q=new URLSearchParams(location.search),h=null;
- try{if(document.referrer)h=new URL(document.referrer).hostname}catch(e){}
- sb.rpc('dw_track_visit_v2',{p_visitor_id:guarda('localStorage','dw_vid'),p_session_id:guarda('sessionStorage','dw_sid'),p_source:srcOf(),p_medium:q.get('utm_medium'),p_campaign:q.get('utm_campaign'),p_content:q.get('utm_content'),p_referrer_host:h,p_landing_path:location.pathname})
- .then(function(r){if(r.error){console.warn('[DarkWall] tráfego v2',r.error.message);return}try{sessionStorage.setItem('dw_v2','1')}catch(e){}},function(){})}
-try{localStorage.removeItem('dw_adm_dev')}catch(e){}
-setTimeout(registrar,4000);
 
-var dados=null,quando=0,erro='',lendo=false;
-function dia(d){return new Date(d).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'})}
-async function ler(){
- var todos=[],de=new Date(Date.now()-30*864e5).toISOString();
- for(var i=0;i<20;i++){var r=await sb.from('site_visit_events').select('visitor_id,source,campaign,landing_path,created_at').gte('created_at',de).order('created_at',{ascending:false}).range(i*1000,i*1000+999);
-  if(r.error)throw r.error;todos=todos.concat(r.data);if(r.data.length<1000)break}
- return todos}
-function unicos(L){return new Set(L.map(function(x){return x.visitor_id})).size}
-function top(L,campo){var m={};L.forEach(function(x){var k=x[campo];if(k)(m[k]=m[k]||[]).push(x)});
- return Object.keys(m).sort(function(a,b){return m[b].length-m[a].length}).slice(0,8).map(function(k){
-  return '<div class="row"><span>'+esc(k)+'</span><span class="sub">'+m[k].length+' sessões · '+unicos(m[k])+' visitantes</span></div>'}).join('')||'<p class="sub">Sem dados.</p>'}
-function html(){
- var t='<b>🧭 Visitantes e origens · últimos 30 dias</b>';
- if(erro)return t+'<p class="sub">Não foi possível ler: '+esc(erro)+'</p>';
- if(!dados)return t+'<p class="sub">Carregando…</p>';
- var hoje=dia(Date.now()),ontem=dia(Date.now()-864e5),
- box=function(n,l){var L=dados.filter(function(x){return dia(x.created_at)>=dia(Date.now()-(n-1)*864e5)});return '<div><b>'+L.length+'</b>'+l+'<br><small class="sub">'+unicos(L)+' visitantes</small></div>'},
- O=dados.filter(function(x){return dia(x.created_at)===ontem}),c={};
- dados.forEach(function(x){c[x.visitor_id]=(c[x.visitor_id]||0)+1});
- var v=Object.keys(c),rec=v.filter(function(k){return c[k]>1}).length;
- return t+'<div class="stats dwt2">'+box(1,'Sessões hoje')+'<div><b>'+O.length+'</b>Ontem<br><small class="sub">'+unicos(O)+' visitantes</small></div>'+box(7,'7 dias')+box(30,'30 dias')+'</div>'
- +'<p class="sub">Uma visita só: '+(v.length-rec)+' · Voltaram: '+rec+'. Conta a partir da instalação; o quadro “Tráfego do site” guarda o histórico antigo, com outra contagem.</p>'
- +'<b>Origens</b>'+top(dados,'source')+'<b>Campanhas (utm_campaign)</b>'+top(dados,'campaign')+'<b>Páginas de entrada</b>'+top(dados,'landing_path')}
-var _ad=admin;
-admin=function(v){var r=_ad.apply(this,arguments);
- if(!user||!isAdmin||!v||v.querySelector('#dwtv2'))return r;
+/* =========================================================
+   DARKWALL — TRÁFEGO V2
+   Versão segura: elimina o painel duplicado.
+   
+   Mantém:
+   - Registro de visitantes e sessões em site_visit_events;
+   - Origem, campanha, página de entrada e referência;
+   - Identificação anônima por navegador;
+   - Painel antigo do admin sem alterações;
+   - Compatibilidade com o restante do index.html.
 
- var p=document.createElement('div');p.className='panel';p.id='dwtv2';p.style.display=admT==='t'?'':'none';p.innerHTML=html();v.appendChild(p);
- if(admT==='t'&&!lendo&&Date.now()-quando>60000){lendo=true;
-  ler().then(function(d){dados=d;erro=''},function(e){erro=e.message||'erro'}).then(function(){lendo=false;quando=Date.now();var el=document.getElementById('dwtv2');if(el)el.innerHTML=html()})}
- return r};
-if(tab==='adm')render();
+   Não altera tabelas, pedidos, pagamentos ou contadores.
+   ========================================================= */
+
+(function () {
+  'use strict';
+
+  if (window.__DW_TRAFEGO_V2__) return;
+  window.__DW_TRAFEGO_V2__ = true;
+
+  var CHAVE_VISITANTE = 'dw_vid';
+  var CHAVE_SESSAO = 'dw_sid';
+  var CHAVE_REGISTRADA = 'dw_v2';
+
+  function uuid() {
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+
+      if (window.crypto && window.crypto.getRandomValues) {
+        var a = new Uint8Array(16);
+        window.crypto.getRandomValues(a);
+
+        a[6] = (a[6] & 0x0f) | 0x40;
+        a[8] = (a[8] & 0x3f) | 0x80;
+
+        return Array.prototype.map.call(a, function (b) {
+          return ('0' + b.toString(16)).slice(-2);
+        }).join('').replace(
+          /^(.{8})(.{4})(.{4})(.{4})(.{12})$/,
+          '$1-$2-$3-$4-$5'
+        );
+      }
+    } catch (e) {}
+
+    return 'dw-' + Date.now().toString(36) + '-' +
+      Math.random().toString(36).slice(2);
+  }
+
+  function guardarIdentificador(storage, chave) {
+    try {
+      var valor = storage.getItem(chave);
+
+      if (!valor) {
+        valor = uuid();
+        storage.setItem(chave, valor);
+      }
+
+      return valor;
+    } catch (e) {
+      return uuid();
+    }
+  }
+
+  function origem() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+
+      var utm = params.get('utm_source') ||
+        params.get('src') ||
+        params.get('ref');
+
+      if (utm) {
+        return utm.toLowerCase()
+          .replace(/[^a-z0-9._-]/g, '')
+          .slice(0, 80);
+      }
+
+      if (params.get('gclid')) return 'google-ads';
+      if (params.get('fbclid')) return 'facebook-ads';
+
+      if (!document.referrer) return 'direto';
+
+      var host = new URL(document.referrer).hostname
+        .toLowerCase()
+        .replace(/^(www|m|l|lm|mobile|web)\./, '');
+
+      var atual = window.location.hostname
+        .toLowerCase()
+        .replace(/^www\./, '');
+
+      if (host === atual) return 'interno';
+
+      var fontes = [
+        [/instagram\./, 'instagram'],
+        [/tiktok\./, 'tiktok'],
+        [/facebook\.|fb\.|fb\.me/, 'facebook'],
+        [/pinterest\.|pin\.it/, 'pinterest'],
+        [/whatsapp|wa\.me/, 'whatsapp'],
+        [/telegram|t\.me/, 'telegram'],
+        [/youtube\.|youtu\.be/, 'youtube'],
+        [/google\./, 'google'],
+        [/bing\.|duckduckgo|yahoo\./, 'busca']
+      ];
+
+      for (var i = 0; i < fontes.length; i++) {
+        if (fontes[i][0].test(host)) return fontes[i][1];
+      }
+
+      return host.slice(0, 80) || 'direto';
+    } catch (e) {
+      return 'direto';
+    }
+  }
+
+  function registrar() {
+    try {
+      if (window.__DW_TRAFEGO_V2_REGISTRADO__) return;
+
+      if (window.isAdmin === true) return;
+      if (window.location.hash === '#admin') return;
+
+      if (typeof window.sb === 'undefined' || !window.sb) return;
+
+      try {
+        if (sessionStorage.getItem(CHAVE_REGISTRADA)) return;
+      } catch (e) {}
+
+      var params = new URLSearchParams(window.location.search);
+      var refHost = null;
+
+      try {
+        if (document.referrer) {
+          refHost = new URL(document.referrer).hostname.slice(0, 160);
+        }
+      } catch (e) {}
+
+      var dados = {
+        p_visitor_id: guardarIdentificador(localStorage, CHAVE_VISITANTE),
+        p_session_id: guardarIdentificador(sessionStorage, CHAVE_SESSAO),
+        p_source: origem(),
+        p_medium: (params.get('utm_medium') || '').slice(0, 100) || null,
+        p_campaign: (params.get('utm_campaign') || '').slice(0, 150) || null,
+        p_content: (params.get('utm_content') || '').slice(0, 150) || null,
+        p_referrer_host: refHost,
+        p_landing_path: (
+          window.location.pathname +
+          window.location.search
+        ).slice(0, 500)
+      };
+
+      window.sb.rpc('dw_track_visit_v2', dados)
+        .then(function (resposta) {
+          if (resposta && resposta.error) {
+            console.warn(
+              '[DarkWall tráfego] Não foi possível registrar a visita:',
+              resposta.error.message || resposta.error
+            );
+            return;
+          }
+
+          window.__DW_TRAFEGO_V2_REGISTRADO__ = true;
+
+          try {
+            sessionStorage.setItem(CHAVE_REGISTRADA, '1');
+          } catch (e) {}
+        })
+        .catch(function (erro) {
+          console.warn('[DarkWall tráfego] Falha de conexão:', erro);
+        });
+
+    } catch (erro) {
+      console.warn('[DarkWall tráfego] Erro:', erro);
+    }
+  }
+
+  /*
+   * Espera o Supabase estar disponível.
+   * Não altera nem remove dados de armazenamento do admin.
+   */
+  var tentativas = 0;
+
+  function iniciar() {
+    if (typeof window.sb !== 'undefined' && window.sb) {
+      registrar();
+      return;
+    }
+
+    tentativas++;
+
+    if (tentativas < 12) {
+      window.setTimeout(iniciar, 1000);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', iniciar, { once: true });
+  } else {
+    iniciar();
+  }
+
+  /*
+   * Remove o painel duplicado caso tenha sido criado por
+   * uma versão anterior deste módulo durante a mesma sessão.
+   */
+  function removerPainelDuplicado() {
+    var painel = document.getElementById('dwtv2');
+
+    if (painel) {
+      painel.remove();
+    }
+  }
+
+  removerPainelDuplicado();
+
+  console.info(
+    '[DarkWall] Tráfego v2 ativo. Painel duplicado desativado.'
+  );
+
 })();
