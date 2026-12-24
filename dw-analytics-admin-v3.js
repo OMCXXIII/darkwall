@@ -204,7 +204,7 @@
 
     area = document.createElement('section');
     area.id = 'dw-analytics-events';
-    area.className = 'dwav';
+area.className = 'dw-origem';
 
     novoPainel.appendChild(area);
 
@@ -304,11 +304,12 @@
         '<b>Não foi possível carregar as visitas detalhadas.</b>' +
         '<p class="sub">' + escapar(erro.message || erro) + '</p>' +
         '<button type="button" class="btn" data-dwav-refresh>↻ Tentar novamente</button>';
-      area.dataset.loaded = '0';
-    } finally {
+      area.dataset.loaded = '1';
+        } finally {
       BUSCANDO = false;
+      // o admin foi redesenhado durante a consulta: preenche o quadro novo
+      if (!area.isConnected) carregar(false);
     }
-  }
 
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest
