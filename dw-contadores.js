@@ -1,16 +1,23 @@
 
 /* =========================================================
-   DARKWALL — CONTADORES CENTRALIZADOS v1.0
+   DARKWALL — CONTADORES CENTRALIZADOS v2.0
    Arquivo: dw-contadores.js
 
    Objetivos:
    - Centralizar views, downloads, favs e shares.
+   - Confirmar a gravação no Supabase antes de manter
+     a atualização visual.
+   - Reverter a atualização quando a gravação for recusada.
+   - Preservar os dados históricos.
+   - Não contornar os limites de proteção contra abuso.
    - Manter compatibilidade com os módulos existentes.
-   - Preservar os registros históricos do Supabase.
-   - Não fazer upsert alternativo que possa contornar limites.
-   - Reverter a atualização visual quando o RPC falhar.
 
-   IMPORTANTE:
+   DEPENDÊNCIA:
+   Supabase RPC: dw_bump_v2
+   A função deve retornar BOOLEAN:
+   true  = gravação aceita
+   false = gravação recusada
+
    Carregar depois de dw-engajar.js.
    ========================================================= */
 
@@ -19,11 +26,10 @@
 
   var root = window;
 
-  if (root.__DW_CONTADORES_V1__) return;
+  if (root.__DW_CONTADORES_V2__) return;
 
   /*
-   * Verifica se o DarkWall já carregou suas funções principais.
-   * Se não carregou, não interfere no site.
+   * Verifica as funções principais do DarkWall.
    */
   if (
     typeof root.bump !== 'function' ||
@@ -45,6 +51,9 @@
     shares: true
   };
 
+  /*
+   * Obtém os dados locais dos contadores.
+   */
   function obterStats(w) {
     try {
       if (
@@ -59,22 +68,34 @@
         return stats[w.id];
       }
     } catch (e) {
-      console.warn('[DarkWall Contadores] Stats indisponíveis.', e);
+      console.warn(
+        '[DarkWall Contadores] Stats indisponíveis.',
+        e
+      );
     }
 
     return null;
   }
 
+  /*
+   * Atualiza os números exibidos na interface.
+   */
   function atualizarTela(w) {
     try {
       if (typeof root.paintStats === 'function') {
         root.paintStats(w);
       }
     } catch (e) {
-      console.warn('[DarkWall Contadores] Falha visual.', e);
+      console.warn(
+        '[DarkWall Contadores] Falha visual.',
+        e
+      );
     }
   }
 
+  /*
+   * Reverte uma atualização visual não confirmada.
+   */
   function reverter(w, campo, quantidade) {
     try {
       var atual = obterStats(w);
@@ -87,24 +108,48 @@
       );
 
       atualizarTela(w);
+
     } catch (e) {
-      console.warn('[DarkWall Contadores] Falha ao reverter.', e);
+      console.warn(
+        '[DarkWall Contadores] Falha ao reverter.',
+        e
+      );
     }
   }
 
   /*
-   * Função central.
-   * Continua usando a RPC existente dw_bump.
-   *
-   * Não utiliza upsert como alternativa:
-   * isso evita contornar os limites definidos no Supabase.
+   * Interpreta a resposta da RPC.
+   * Só aceita confirmação explícita do servidor.
+   */
+  function confirmou(resposta) {
+    if (!resposta || resposta.error) {
+      return false;
+    }
+
+    if (resposta.data === true) {
+      return true;
+    }
+
+    if (
+      resposta.data &&
+      typeof resposta.data === 'object' &&
+      resposta.data.ok === true
+    ) {
+      return true;
+    }
+
+    return false;
+  }
+
+  /*
+   * Nova função central de contadores.
    */
   function novoBump(w, campo, quantidade) {
     if (!w || w.demo || !w.id) return;
 
     if (!TIPOS[campo]) {
       console.warn(
-        '[DarkWall Contadores] Tipo de contador inválido:',
+        '[DarkWall Contadores] Tipo inválido:',
         campo
       );
       return;
@@ -120,6 +165,17 @@
 
     if (!quantidade) return;
 
+    /*
+     * Somente favoritos podem receber incremento negativo.
+     */
+    if (quantidade < 0 && campo !== 'favs') {
+      console.warn(
+        '[DarkWall Contadores] Operação negativa bloqueada:',
+        campo
+      );
+      return;
+    }
+
     var atual = obterStats(w);
 
     if (!atual) {
@@ -130,7 +186,7 @@
     }
 
     /*
-     * Atualização visual imediata.
+     * Atualização visual provisória.
      */
     atual[campo] = Math.max(
       0,
@@ -140,51 +196,64 @@
     atualizarTela(w);
 
     /*
-     * Sem conexão Supabase: mantém a interface,
-     * mas não inventa confirmação de gravação.
+     * Sem Supabase, reverte a alteração.
      */
-    if (typeof sb === 'undefined' || !sb) {
+    if (
+      typeof sb === 'undefined' ||
+      !sb ||
+      typeof sb.rpc !== 'function'
+    ) {
       console.warn(
         '[DarkWall Contadores] Supabase indisponível.'
       );
+
       reverter(w, campo, quantidade);
-      return;
+      return Promise.resolve(false);
     }
 
     var chave = String(w.id) + ':' + campo;
 
     /*
-     * Serializa chamadas do mesmo wallpaper e contador.
+     * Serializa operações do mesmo wallpaper e contador.
      */
     var anterior = filas[chave] || Promise.resolve();
 
     var tarefa = anterior
       .catch(function () {})
       .then(function () {
-        return sb.rpc('dw_bump', {
-          p_wid: w.id,
+
+        return sb.rpc('dw_bump_v2', {
+          p_wid: String(w.id),
           p_k: campo,
           p_n: quantidade
         });
+
       })
       .then(function (resposta) {
-        if (resposta && resposta.error) {
-          throw resposta.error;
+
+        if (!confirmou(resposta)) {
+          throw (
+            resposta && resposta.error
+              ? resposta.error
+              : new Error(
+                  'O Supabase não confirmou a gravação.'
+                )
+          );
         }
 
         return true;
+
       })
       .catch(function (erro) {
+
         /*
-         * Se a RPC falhar, desfaz somente a alteração
-         * visual desta chamada.
-         *
-         * Não grava diretamente na tabela stats.
+         * Reverte somente esta operação.
+         * Não altera diretamente a tabela stats.
          */
         reverter(w, campo, quantidade);
 
         console.error(
-          '[DarkWall Contadores] Erro ao registrar ' +
+          '[DarkWall Contadores] Falha ao registrar ' +
           campo + ' de ' + w.id,
           erro
         );
@@ -198,20 +267,23 @@
   }
 
   /*
-   * Substitui a função global mantendo o mesmo nome.
-   * dw-midia.js e dw-engajar.js continuam chamando bump().
+   * Mantém o nome global usado pelos módulos existentes.
    */
   root.bump = novoBump;
 
-  root.__DW_CONTADORES_V1__ = {
-    versao: '1.0',
+  /*
+   * Identificação da versão ativa.
+   */
+  root.__DW_CONTADORES_V2__ = {
+    versao: '2.0',
     ativo: true,
+    rpc: 'dw_bump_v2',
     tipos: Object.keys(TIPOS),
     bumpOriginal: originalBump
   };
 
   console.info(
-    '[DarkWall Contadores] Sistema centralizado carregado.'
+    '[DarkWall Contadores] Sistema v2 carregado.'
   );
 
 })();
