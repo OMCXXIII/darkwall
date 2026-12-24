@@ -4,12 +4,13 @@ if(typeof admin!=='function'){console.warn('[DarkWall] tráfego v2: base não en
 function uid(){return crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(c){return(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)})}
 function guarda(st,k){try{var v=window[st].getItem(k);if(!v){v=uid();window[st].setItem(k,v)}return v}catch(e){return uid()}}
 function registrar(){
- try{if(isAdmin||location.hash==='#admin'||localStorage.getItem('dw_adm_dev')||sessionStorage.getItem('dw_v2'))return}catch(e){}
+ try{if(isAdmin||location.hash==='#admin'||sessionStorage.getItem('dw_v2'))return}catch(e){}
  if(!sb)return;var q=new URLSearchParams(location.search),h=null;
  try{if(document.referrer)h=new URL(document.referrer).hostname}catch(e){}
  sb.rpc('dw_track_visit_v2',{p_visitor_id:guarda('localStorage','dw_vid'),p_session_id:guarda('sessionStorage','dw_sid'),p_source:srcOf(),p_medium:q.get('utm_medium'),p_campaign:q.get('utm_campaign'),p_content:q.get('utm_content'),p_referrer_host:h,p_landing_path:location.pathname})
  .then(function(r){if(r.error){console.warn('[DarkWall] tráfego v2',r.error.message);return}try{sessionStorage.setItem('dw_v2','1')}catch(e){}},function(){})}
-setTimeout(registrar,3000);
+try{localStorage.removeItem('dw_adm_dev')}catch(e){}
+setTimeout(registrar,4000);
 
 var dados=null,quando=0,erro='',lendo=false;
 function dia(d){return new Date(d).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'})}
@@ -37,7 +38,7 @@ function html(){
 var _ad=admin;
 admin=function(v){var r=_ad.apply(this,arguments);
  if(!user||!isAdmin||!v||v.querySelector('#dwtv2'))return r;
- try{localStorage.setItem('dw_adm_dev','1')}catch(e){}
+
  var p=document.createElement('div');p.className='panel';p.id='dwtv2';p.style.display=admT==='t'?'':'none';p.innerHTML=html();v.appendChild(p);
  if(admT==='t'&&!lendo&&Date.now()-quando>60000){lendo=true;
   ler().then(function(d){dados=d;erro=''},function(e){erro=e.message||'erro'}).then(function(){lendo=false;quando=Date.now();var el=document.getElementById('dwtv2');if(el)el.innerHTML=html()})}
