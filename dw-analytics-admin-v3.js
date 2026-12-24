@@ -1,3 +1,6 @@
+
+
+```javascript
 /* =========================================================
    DARKWALL — ANALYTICS ADMIN V3
    Complementa o painel existente usando site_visit_events.
@@ -169,55 +172,51 @@
   }
 
   function painelTrafego() {
-  var view = document.getElementById('view');
-  if (!view) return null;
+    var view = document.getElementById('view');
+    if (!view) return null;
 
-  // Procura somente os cartões principais do admin.
-  var paineis = view.querySelectorAll(':scope > .panel');
+    // Procura somente os cartões principais do admin.
+    var paineis = view.querySelectorAll(':scope > .panel');
 
-  for (var i = 0; i < paineis.length; i++) {
-    var titulo = paineis[i].querySelector(':scope > b');
+    for (var i = 0; i < paineis.length; i++) {
+      var titulo = paineis[i].querySelector(':scope > b');
 
-    if (
-      titulo &&
-      titulo.textContent.indexOf('Tráfego do site') !== -1
-    ) {
-      return paineis[i];
+      if (
+        titulo &&
+        titulo.textContent.indexOf('Tráfego do site') !== -1
+      ) {
+        return paineis[i];
+      }
     }
-  }
 
-  return null;
-}
+    return null;
+  }
 
   function criarArea() {
-  var painel = painelTrafego();
-  if (!painel) return null;
+    var painel = painelTrafego();
+    if (!painel) return null;
 
-  var area = document.getElementById('dw-analytics-events');
+    var area = document.getElementById('dw-analytics-events');
 
-  if (!area) {
-    // Cria um cartão independente para o rastreador.
-    var novoPainel = document.createElement('div');
+    if (!area) {
+      // Cria um cartão independente para o rastreador.
+      var novoPainel = document.createElement('div');
 
-    novoPainel.id = 'dw-analytics-panel';
-    novoPainel.className = 'panel dwav-panel';
+      novoPainel.id = 'dw-analytics-panel';
+      novoPainel.className = 'panel dwav-panel';
 
-    area = document.createElement('section');
-    area.id = 'dw-analytics-events';
-area.className = 'dw-origem';
+      area = document.createElement('section');
+      area.id = 'dw-analytics-events';
+      area.className = 'dw-origem';
 
-    novoPainel.appendChild(area);
+      novoPainel.appendChild(area);
 
-    // Só aparece na aba Desempenho.
-    novoPainel.style.display =
-      typeof admT === 'undefined' || admT === 't' ? '' : 'none';
+      // Insere o rastreador abaixo do cartão de tráfego.
+      painel.insertAdjacentElement('afterend', novoPainel);
+    }
 
-    // Insere o rastreador abaixo do cartão de tráfego.
-    painel.insertAdjacentElement('afterend', novoPainel);
+    return area;
   }
-
-  return area;
-}
 
   function estilo() {
     if (document.getElementById('dw-analytics-admin-style')) return;
@@ -226,25 +225,26 @@ area.className = 'dw-origem';
     s.id = 'dw-analytics-admin-style';
     s.textContent = `
       #dw-analytics-panel{
-  display:block;
-  position:relative;
-  width:100%;
-  max-width:100%;
-  min-width:0;
-  box-sizing:border-box;
-  clear:both;
-  margin:12px 0;
-}
+        display:block!important;
+        position:relative;
+        width:100%;
+        max-width:100%;
+        min-width:0;
+        box-sizing:border-box;
+        clear:both;
+        margin:12px 0;
+      }
 
-#dw-analytics-events{
-  display:block;
-  position:relative;
-  width:100%;
-  min-width:0;
-  box-sizing:border-box;
-  margin:0;
-  padding:0;
-}
+      #dw-analytics-events{
+        display:block;
+        position:relative;
+        width:100%;
+        min-width:0;
+        box-sizing:border-box;
+        margin:0;
+        padding:0;
+      }
+
       .dwav-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
       .dwav-head p{margin:4px 0}
       .dwav-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
@@ -260,7 +260,13 @@ area.className = 'dw-origem';
       .dwav-recent{display:grid;grid-template-columns:1fr 1.5fr;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:12px}
       .dwav-recent>div{min-width:0;overflow-wrap:anywhere}
       .dwav-recent small{display:block;color:var(--mut);font-size:11px}
-      @media(max-width:560px){.dwav-grid{grid-template-columns:1fr}.dwav-kpis{gap:5px}.dwav-kpis b{font-size:18px}.dwav-recent{grid-template-columns:1fr}}
+
+      @media(max-width:560px){
+        .dwav-grid{grid-template-columns:1fr}
+        .dwav-kpis{gap:5px}
+        .dwav-kpis b{font-size:18px}
+        .dwav-recent{grid-template-columns:1fr}
+      }
     `;
     document.head.appendChild(s);
   }
@@ -305,11 +311,12 @@ area.className = 'dw-origem';
         '<p class="sub">' + escapar(erro.message || erro) + '</p>' +
         '<button type="button" class="btn" data-dwav-refresh>↻ Tentar novamente</button>';
       area.dataset.loaded = '1';
-        } finally {
+    } finally {
       BUSCANDO = false;
       // o admin foi redesenhado durante a consulta: preenche o quadro novo
       if (!area.isConnected) carregar(false);
     }
+  }
 
   document.addEventListener('click', function (e) {
     var b = e.target && e.target.closest
@@ -343,3 +350,5 @@ area.className = 'dw-origem';
 
   console.info('[DarkWall] Analytics Admin V3 carregado.');
 })();
+```
+
