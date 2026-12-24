@@ -1,3 +1,10 @@
-#dwtv2 .dwt2{margin:8px 0}
-#dwtv2>b{display:block;margin-top:10px}
-#dwtv2 .row span:first-child{min-width:0;overflow-wrap:anywhere}
+
+/*
+ * DarkWall — Tráfego v2
+ * O painel duplicado foi desativado.
+ * O painel original do admin continua usando o CSS do index.html.
+ */
+
+#dwtv2 {
+  display: none !important;
+}
