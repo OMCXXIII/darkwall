@@ -388,7 +388,13 @@ function engHtml(){const R=items.map(w=>{const t=stg(w);return{w,t,s:(+t.views||
  return R.length?R.map(x=>`<div class="row"><span>${esc(x.w.title)}</span><span class="sub">👁 ${nf(x.t.views)} · ♥ ${nf(x.t.favs)} · ⬇ ${nf(x.t.downloads)} · ↗ ${nf(x.t.shares)}</span></div>`).join(''):'<p class="sub">Ainda sem engajamento registrado.</p>'}
 async function loadStats(){if(!sb)return;const r=await sb.from('stats').select('*');if(r.error){if(isAdmin)throw {message:'Falha ao carregar estatísticas: '+r.error.message};return}stats={};(r.data||[]).forEach(x=>stats[x.wid]=x)}
 const bd=n=>new Date(Date.now()-n*864e5).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'});let visits=[];
-async function loadVisits(){if(!sb||!isAdmin)return;const r=await sb.from('site_visits').select('*').gte('day',bd(30));if(r.error){visits=[];throw {message:'Tráfego indisponível: rode o arquivo monitoramento.sql no Supabase ('+r.error.message+')'}}visits=r.data||[]}
+async function loadVisits(){if(!sb||!isAdmin)return;const r=await sb.from('site_visits').select('*').gte('day',bd(30));if(r.error){visits=[];throw {message:'Tráfego indisponível: rode o arquivo monitoramento.sql no Supabase ('+r.error.message+')'}}
+ const antigas=r.data||[],ev=[],desde=new Date(Date.now()-31*864e5).toISOString();
+ for(;;){const q=await sb.from('site_visit_events').select('visitor_id,source,created_at').gte('created_at',desde).order('created_at',{ascending:true}).range(ev.length,ev.length+999);if(q.error){visits=antigas;throw {message:'Falha ao ler as visitas novas: '+q.error.message}}if(!q.data||!q.data.length)break;ev.push(...q.data)}
+ /* Até o 1º dia do rastreador novo vale o histórico antigo; depois, os eventos novos (sem contar em dobro) */
+ const dia=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Sao_Paulo'}),corte=ev.length?dia(ev[0].created_at):'9999-12-31',vistos=new Set();
+ visits=antigas.filter(x=>String(x.day).slice(0,10)<=corte);
+ ev.forEach(e=>{const d=dia(e.created_at);if(d<=corte)return;const k=d+'|'+e.visitor_id,novo=!vistos.has(k);vistos.add(k);visits.push({day:d,src:e.source||'direto',visits:1,uniques:novo?1:0})})}
 function viewOnce(w){if(!w||w.demo||isAdmin)return;let a=[];try{a=JSON.parse(sessionStorage.getItem('dw_sv')||'[]')}catch(e){}if(a.includes(w.id))return;a.push(w.id);try{sessionStorage.setItem('dw_sv',JSON.stringify(a))}catch(e){}bump(w,'views',1)}
 const GA_ID='G-1F585KB915',CF_TOKEN='';// opcional: Google Analytics (G-XXXXXXX) e/ou Cloudflare Web Analytics (token)
 function loadAnalytics(){if(/^G-[A-Z0-9]{4,}$/.test(GA_ID)){const s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',GA_ID)}if(/^[a-f0-9]{20,}$/i.test(CF_TOKEN)){const s=document.createElement('script');s.defer=true;s.src='https://static.cloudflareinsights.com/beacon.min.js';s.setAttribute('data-cf-beacon',JSON.stringify({token:CF_TOKEN}));document.head.appendChild(s)}}
@@ -486,12 +492,18 @@ function mgRefresh(){const L=mgList(),ch=(k,a,c)=>a.map(([v,l])=>`<button class=
  $('mgc').innerHTML=ch('f',[['all','Todos ('+items.length+')'],['free','Grátis'],['pro','Pagos'],['feat','★ Destaques']],admF)+`<select id="mc"><option>Todas</option>${CATS.map(c=>`<option${c===admC?' selected':''}>${esc(c)}</option>`).join('')}</select>`;
  $('mc').onchange=e=>{admC=e.target.value;admN=24;mgRefresh()};
  $('mgl').innerHTML=`<p class="sub">${L.length} wallpaper(s)</p><div class="mg">${L.slice(0,admN).map(rowHtml).join('')||'<p class="sub">Nada encontrado.</p>'}</div>${L.length>admN?`<button class="btn" data-m="more">Mostrar mais (${L.length-admN})</button>`:''}`}
-function admLayout(v){const P=[...v.querySelectorAll(':scope>.panel')],G={1:'w',2:'w',3:'t',4:'t',5:'t',6:'v',7:'c',8:'w',9:'w'};
- P.forEach((p,i)=>{if(G[i])p.style.display=G[i]===admT?'':'none'});
- const tb=document.createElement('div');tb.className='chk';
- tb.innerHTML=[['w','🖼 Conteúdo'],['v','💰 Vendas'+(pend()?' ('+pend()+')':'')],['t','📊 Desempenho'],['c','⚙ Config']].map(([k,l])=>`<button class="chip ${admT===k?'on':''}" data-m="t" data-v="${k}">${l}</button>`).join('');
- v.insertBefore(tb,P[1]);v.insertBefore(P[9],P[1]);
- $('mq').oninput=e=>{admQ=e.target.value;admN=24;mgRefresh()};mgRefresh()}
+function admLayout(v){
+ const P=[...v.querySelectorAll(':scope>.panel')],resumo=P.find(p=>p.classList.contains('stats'));
+ const tb=document.createElement('div');tb.className='chk dw-admin-tabs';
+ tb.innerHTML=[['w','🖼 Conteúdo'],['v','💰 Vendas'+(pend()?' ('+pend()+')':'')],['t','📊 Desempenho'],['c','⚙ Configurações']].map(([k,l])=>`<button class="chip ${admT===k?'on':''}" data-m="t" data-v="${k}">${l}</button>`).join('');
+ if(resumo)resumo.insertAdjacentElement('afterend',tb);else v.prepend(tb);
+ /* Classificação pelo título do cartão, nunca pela posição */
+ const G=[['w',['destaques e novidades','adicionar wallpaper','categorias','gerenciar wallpapers']],['t',['tráfego do site','engajamento','mais vendidos']],['v',['vendas e histórico']],['c',['darkwall partners','mercado pago']]];
+ P.forEach(p=>{if(p===resumo){p.style.display='';return}
+  const titulo=(p.querySelector(':scope>b')?.textContent||'').toLowerCase(),achado=G.find(g=>g[1].some(t=>titulo.includes(t))),secao=achado?achado[0]:'always';
+  p.dataset.dwAdminSection=secao;p.style.display=secao==='always'||secao===admT?'':'none'});
+ const busca=$('mq');if(busca)busca.oninput=e=>{admQ=e.target.value;admN=24;mgRefresh()};
+ mgRefresh()}
 function rowHtml(w){const i=esc(w.id);if(editId===w.id)return `<div class="row" style="flex-wrap:wrap"><input class="et" value="${esc(w.title)}" placeholder="Legenda" style="flex:1 1 160px"><div class="chk ecs">${CATS.map(c=>`<label class="chip"><input type="checkbox" value="${esc(c)}"${catsOf(w).includes(c)?' checked':''}> ${esc(c)}</label>`).join('')}</div><input class="ep" value="${price(w).toFixed(2)}" style="width:70px"><label><input type="checkbox" class="eg"${w.premium?' checked':''}> Pago</label><span><button class="btn gold" data-a="save" data-id="${i}">Salvar</button> <button class="btn" data-a="cancel" data-id="${i}">Cancelar</button></span></div>`;
  const del=delId===w.id?`<button class="btn gold" data-a="delok" data-id="${i}">Confirmar exclusão</button> <button class="btn" data-a="delno" data-id="${i}">Não</button>`:`<button class="btn" data-a="del" data-id="${i}">Excluir</button>`;
  return `<div class="row mr"><img src="${esc(safeUrl(w.thumb||w.url))}" alt="" loading="lazy"><span class="mi"><b>${w.featured?'★ ':''}${esc(w.title)}</b><br><small class="sub">${esc(catsOf(w).join(', '))} · ${w.premium?brl(price(w)):'Grátis'}${w.premium&&!w.priv?' · <b style="color:#f88" title="O arquivo original está no bucket público">⚠ original público</b>':''}${stl(w)}</small></span><span class="ma"><button class="btn" data-a="star" data-id="${i}">${w.featured?'★ Destaque':'☆ Destacar'}</button><button class="btn ${D.hero===w.id?'gold':''}" data-a="hero" data-id="${i}">${D.hero===w.id?'🎯 No banner':'🎯 Banner'}</button><button class="btn" data-a="edit" data-id="${i}">Editar</button><button class="btn" data-a="tog" data-id="${i}">${w.premium?'→ Grátis':'→ Pago'}</button>${del}</span></div>`}
@@ -627,7 +639,7 @@ $('view').innerHTML='<div class="empty">Carregando…</div>';$('soch').innerHTML
   else{demoMode=true;try{const r=await fetch('catalog.json?t='+Date.now());if(r.ok){applyData(await r.json());demoMode=!items.length}}catch(e){}}
   if(!isAdmin){try{await TO(loadStats(),10000)}catch(e){}}if(sb){try{await TO(syncOrders(),15000)}catch(e){}}
  }catch(e){loadErr=(loadErr?loadErr+' ':'')+((e&&e.message)||'Erro ao iniciar.')}
- owner=isAdmin||location.hash==='#admin';window.addEventListener('hashchange',()=>location.reload());try{trackVisit()}catch(e){}
+ owner=isAdmin||location.hash==='#admin';window.addEventListener('hashchange',()=>location.reload());/* Visitas registradas só por dw-trafego-v2.js; aqui apenas o Analytics */try{if(!isAdmin&&location.hash!=='#admin')loadAnalytics()}catch(e){}
  if(owner&&location.hash==='#admin')tab='adm';
  render();try{const u=new URLSearchParams(location.search),pc=(u.get('pedido')||u.get('external_reference')||'').toUpperCase();if(/^DW[A-Z2-9]{5}$/.test(pc))retOpen(pc)}catch(e){}try{const mm=location.hash.match(/^#img=(.+)$/);if(mm)open(decodeURIComponent(mm[1]))}catch(e){}})();
 </script>
