@@ -335,7 +335,9 @@ ${cats.length ? chipsOf(cats) : ''}
 ${e.text ? `<p>${esc(e.text).replace(/\n/g, '<br>')}</p>` : ''}
 ${e.res || e.fmt ? `<p class="muted">${esc([e.res, e.fmt].filter(Boolean).join(' · '))}</p>` : ''}
 ${tags ? `<p class="muted">${esc(tags)}</p>` : ''}
-<p><a class="cta" href="${esc(app)}">${w.premium ? 'Ver e comprar no DarkWall' : 'Baixar grátis no DarkWall'}</a></p>
+<p><a class="cta" id="dw-cta" href="${esc(app)}">${w.premium ? 'Ver e comprar no DarkWall' : 'Baixar grátis no DarkWall'}</a></p>
+${img ? `<p><a target="_blank" rel="noopener" href="${esc('https://www.pinterest.com/pin/create/button/?url=' + encodeURIComponent(url + '?utm_source=pinterest') + '&media=' + encodeURIComponent(img) + '&description=' + encodeURIComponent(e.pin || desc))}">Salvar no Pinterest</a></p>` : ''}
+<script>if(location.search){const c=document.getElementById('dw-cta');c.href=c.href.replace('#',location.search+'#')}</script>
 </div>
 </div>
 ${rel.length ? `<h2>Mais wallpapers parecidos</h2>\n${gridOf(rel)}` : ''}
