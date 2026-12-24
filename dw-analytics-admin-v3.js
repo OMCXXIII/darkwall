@@ -1,6 +1,4 @@
 
-
-```javascript
 /* =========================================================
    DARKWALL — ANALYTICS ADMIN V3
    Complementa o painel existente usando site_visit_events.
@@ -349,6 +347,4 @@
   }
 
   console.info('[DarkWall] Analytics Admin V3 carregado.');
-})();
-```
 
