@@ -70,7 +70,7 @@ if(!APP){
 /* ───────── admin: abas por título do painel (não por posição) ───────── */
 (function(){
 if(typeof admLayout!=='function'||typeof mgRefresh!=='function'){console.warn('[DarkWall] admin: módulos base não encontrados');return}
-var ABAS=[[/^Destaques e novidades/,'w'],[/^Adicionar wallpaper/,'w'],[/Tráfego do site/,'t'],[/Engajamento/,'t'],[/Mais vendidos/,'t'],[/Vendas e hist/,'v'],[/DarkWall Partners/,'c'],[/Mercado Pago/,'c'],[/Categorias/,'w'],[/^Gerenciar wallpapers/,'w']];
+var ABAS=[[/^Destaques e novidades/,'w'],[/^Adicionar wallpaper/,'w'],[/Tráfego do site/,'t'],[/Engajamento/,'t'],[/Mais vendidos/,'v'],[/Vendas e hist/,'v'],[/DarkWall Partners/,'c'],[/Mercado Pago/,'c'],[/Categorias/,'w'],[/^Gerenciar wallpapers/,'w']];
 function titulo(p){var b=p.querySelector('b');return b?b.textContent.trim():''}
 function aba(p){var t=titulo(p);for(var i=0;i<ABAS.length;i++)if(ABAS[i][0].test(t))return ABAS[i][1];return null}
 admLayout=function(v){
