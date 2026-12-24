@@ -119,10 +119,12 @@
     try {
       if (window.__DW_TRAFEGO_V2_REGISTRADO__) return;
 
-      if (window.isAdmin === true) return;
+      try {
+  if (typeof isAdmin !== 'undefined' && isAdmin === true) return;
+} catch (e) {}
       if (window.location.hash === '#admin') return;
 
-      if (typeof window.sb === 'undefined' || !window.sb) return;
+      if (typeof sb === 'undefined' || !sb) return;
 
       try {
         if (sessionStorage.getItem(CHAVE_REGISTRADA)) return;
@@ -151,7 +153,7 @@
         ).slice(0, 500)
       };
 
-      window.sb.rpc('dw_track_visit_v2', dados)
+      sb.rpc('dw_track_visit_v2', dados)
         .then(function (resposta) {
           if (resposta && resposta.error) {
             console.warn(
@@ -183,7 +185,7 @@
   var tentativas = 0;
 
   function iniciar() {
-    if (typeof window.sb !== 'undefined' && window.sb) {
+    if (typeof sb !== 'undefined' && sb) {
       registrar();
       return;
     }
