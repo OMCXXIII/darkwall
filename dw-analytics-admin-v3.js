@@ -60,7 +60,9 @@
 
   function dentro(row, ms) {
     var t = new Date(row.created_at).getTime();
-    return Number.isFinite(t) && t >= ms;
+    return Number.isFinite(t) &&
+       t >= ms &&
+       t <= Date.now();
   }
 
   function unicos(rows) {
@@ -108,7 +110,10 @@
   function montar(rows) {
     var agora = Date.now();
     var ult24 = rows.filter(function (r) {
-      return agora - new Date(r.created_at).getTime() <= 86400000;
+      var tempo = new Date(r.created_at).getTime();
+return Number.isFinite(tempo) &&
+       tempo <= agora &&
+       tempo >= agora - 86400000;
     });
     var ult7 = rows.filter(function (r) {
       return dentro(r, inicio(7));
