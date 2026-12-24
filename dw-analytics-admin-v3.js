@@ -1,4 +1,3 @@
-
 /* =========================================================
    DARKWALL — ANALYTICS ADMIN V3
    Complementa o painel existente usando site_visit_events.
@@ -209,6 +208,10 @@
 
     novoPainel.appendChild(area);
 
+    // Só aparece na aba Desempenho.
+    novoPainel.style.display =
+      typeof admT === 'undefined' || admT === 't' ? '' : 'none';
+
     // Insere o rastreador abaixo do cartão de tráfego.
     painel.insertAdjacentElement('afterend', novoPainel);
   }
@@ -223,7 +226,7 @@
     s.id = 'dw-analytics-admin-style';
     s.textContent = `
       #dw-analytics-panel{
-  display:block!important;
+  display:block;
   position:relative;
   width:100%;
   max-width:100%;
