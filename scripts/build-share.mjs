@@ -275,6 +275,7 @@ const chipsOf = (cs) =>
   `<p class="chips">${cs.map((c) => `<a href="${esc(cUrl(slug(c)))}">${esc(catLabel(c))}</a>`).join('')}</p>`;
 
 fs.mkdirSync('w', { recursive: true });
+const videos = [];
 fs.mkdirSync('c', { recursive: true });
 const keepW = new Set();
 const keepC = new Set();
@@ -343,7 +344,16 @@ ${img ? `<p><a target="_blank" rel="noopener" href="${esc('https://www.pinterest
 ${rel.length ? `<h2>Mais wallpapers parecidos</h2>\n${gridOf(rel)}` : ''}
 ` +
     seoFoot;
-  writeIfChanged(path.join('w', file), page);
+  const vid = absUrl(w.premium ? w.animPrev : w.anim);
+  let out2 = page;
+  if (vid && /\.(mp4|webm)$/i.test(new URL(vid).pathname) && img) {
+    const up = new Date(Number(w.created) || Date.now()).toISOString();
+    out2 = page
+      .replace('<div class="hero">', () => `<video src="${esc(vid)}" poster="${esc(img)}" controls muted loop playsinline preload="metadata" style="display:block;max-width:min(100%,360px);margin:0 auto 16px"></video>\n<div class="hero">`)
+      .replace('</head>', () => jsonLd({ '@context': 'https://schema.org', '@type': 'VideoObject', name, description: desc, thumbnailUrl: img, uploadDate: up, contentUrl: vid }) + '</head>');
+    if (indexable(w)) videos.push(`<url><loc>${esc(url)}</loc><video:video><video:thumbnail_loc>${esc(img)}</video:thumbnail_loc><video:title>${esc(name)}</video:title><video:description>${esc(desc)}</video:description><video:content_loc>${esc(vid)}</video:content_loc><video:publication_date>${up}</video:publication_date></video:video></url>`);
+  }
+  writeIfChanged(path.join('w', file), out2);
 }
 
 for (const w of items) {
@@ -388,6 +398,7 @@ ${gridOf(list)}
   writeIfChanged(path.join('c', file), page);
 }
 
+writeIfChanged('video-sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n${videos.join('\n')}\n</urlset>\n`);
 for (const [dir, keepSet] of [['w', keepW], ['c', keepC]]) {
   for (const f of fs.readdirSync(dir)) if (f.endsWith('.html') && !keepSet.has(f)) fs.unlinkSync(path.join(dir, f));
 }
