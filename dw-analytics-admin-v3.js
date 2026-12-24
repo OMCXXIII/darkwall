@@ -347,4 +347,4 @@
   }
 
   console.info('[DarkWall] Analytics Admin V3 carregado.');
-
+  })();
