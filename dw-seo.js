@@ -91,14 +91,19 @@ function seoVisionPanel(v){
  if(!v||!user||!isAdmin||v.querySelector('#dwseo-vision'))return;
  var done=items.filter(function(w){return w.seo&&w.seo.visionVersion===1}).length;
  var pending=items.length-done,p=document.createElement('div');p.className='panel';p.id='dwseo-vision';
- p.innerHTML='<b>🧠 SEO visual com IA</b><p class="sub">A IA analisa a imagem real e cria descrições, ALT, palavras-chave e textos sociais específicos. Campos preenchidos manualmente serão preservados. Cada análise consome créditos da API OpenAI.</p><div class="stats" style="margin:8px 0"><div><b>'+done+'</b>Imagens analisadas</div><div><b>'+pending+'</b>Pendentes</div></div><button class="btn gold" id="dwseo-vision-run" '+(pending?'':'disabled')+'>Analisar imagens pendentes com IA</button> <span class="sub" id="dwseo-vision-status" role="status"></span><p class="sub">Processamento individual e sequencial. O progresso é salvo a cada 5 imagens. Não altera imagens, preços, categorias, slugs, pagamentos ou acesso.</p>';
+ p.innerHTML='<b>🧠 SEO visual com IA</b><p class="sub">A IA analisa a imagem real e cria descrições, ALT, palavras-chave e textos sociais específicos. Campos preenchidos manualmente serão preservados. Cada análise consome créditos da API OpenAI.</p><div class="stats" style="margin:8px 0"><div><b>'+done+'</b>Imagens analisadas</div><div><b>'+pending+'</b>Pendentes</div></div><button class="btn" id="dwseo-vision-test" '+(pending?'':'disabled')+'>Testar em 1 wallpaper</button> <button class="btn gold" id="dwseo-vision-run" '+(pending?'':'disabled')+'>Analisar todas as pendentes</button> <span class="sub" id="dwseo-vision-status" role="status"></span><p class="sub">Processamento individual e sequencial. O progresso é salvo a cada 5 imagens. Não altera imagens, preços, categorias, slugs, pagamentos ou acesso.</p>';
  var base=v.querySelector('#dwseo-bulk');if(base)base.insertAdjacentElement('afterend',p);else v.insertBefore(p,v.firstChild);
- p.querySelector('#dwseo-vision-run').onclick=async function(){
-  if(!confirm('A IA analisará '+pending+' imagens. Isso utiliza sua cota/créditos da API OpenAI. Deseja continuar?'))return;
-  var b=this,m=p.querySelector('#dwseo-vision-status');b.disabled=true;var analyzed=0,changed=0,batch=0,completed=false;
+ async function runVision(limit,b){
+  var count=limit?Math.min(1,pending):pending;
+  if(!count)return;
+  if(!confirm('A IA analisará '+count+' wallpaper'+(count===1?'':'s')+'. Isso utiliza sua cota/créditos da API OpenAI. Deseja continuar?'))return;
+  var m=p.querySelector('#dwseo-vision-status');b.disabled=true;
+  p.querySelector('#dwseo-vision-test').disabled=true;p.querySelector('#dwseo-vision-run').disabled=true;
+  var analyzed=0,changed=0,batch=0,completed=false;
   try{
    await loadFresh();
    var todo=items.filter(function(w){return !(w.seo&&w.seo.visionVersion===1)});
+   if(limit)todo=todo.slice(0,1);
    for(var i=0;i<todo.length;i++){
     var w=todo[i];m.textContent='Analisando '+(i+1)+' de '+todo.length+': '+(w.title||w.id);
     var result=await fn('dw-seo-vision',{wid:w.id});
@@ -117,8 +122,10 @@ function seoVisionPanel(v){
    try{if(batch)await commit()}catch(saveErr){}
    m.textContent='Parou após '+analyzed+' imagens. '+((e&&e.message)||'Verifique a chave da OpenAI e tente novamente.');
   }
-  if(completed){p.remove();seoVisionPanel(v)}else{b.disabled=false}
- };
+  if(completed){p.remove();seoVisionPanel(v)}else{p.querySelector('#dwseo-vision-test').disabled=false;p.querySelector('#dwseo-vision-run').disabled=false}
+ }
+ p.querySelector('#dwseo-vision-test').onclick=function(){runVision(1,this)};
+ p.querySelector('#dwseo-vision-run').onclick=function(){runVision(0,this)};
 }
 
 var _ad=admin;admin=function(v){visits.forEach(function(r){if(ALIAS[r.src])r.src=ALIAS[r.src]});_ad.apply(this,arguments);
