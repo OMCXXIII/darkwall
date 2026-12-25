@@ -95,7 +95,7 @@ function seoVisionPanel(v){
  var base=v.querySelector('#dwseo-bulk');if(base)base.insertAdjacentElement('afterend',p);else v.insertBefore(p,v.firstChild);
  p.querySelector('#dwseo-vision-run').onclick=async function(){
   if(!confirm('A IA analisará '+pending+' imagens. Isso utiliza sua cota/créditos da API OpenAI. Deseja continuar?'))return;
-  var b=this,m=p.querySelector('#dwseo-vision-status');b.disabled=true;var analyzed=0,changed=0,batch=0;
+  var b=this,m=p.querySelector('#dwseo-vision-status');b.disabled=true;var analyzed=0,changed=0,batch=0,completed=false;
   try{
    await loadFresh();
    var todo=items.filter(function(w){return !(w.seo&&w.seo.visionVersion===1)});
@@ -112,12 +112,12 @@ function seoVisionPanel(v){
     if(batch>=5){await commit();batch=0;m.textContent='Salvo: '+analyzed+' de '+todo.length+' imagens analisadas…'}
    }
    if(batch)await commit();
-   m.textContent='✓ Concluído: '+analyzed+' imagens analisadas; '+changed+' campos atualizados. SEO manual preservado.';
+   m.textContent='✓ Concluído: '+analyzed+' imagens analisadas; '+changed+' campos atualizados. SEO manual preservado.';completed=true;
   }catch(e){
    try{if(batch)await commit()}catch(saveErr){}
    m.textContent='Parou após '+analyzed+' imagens. '+((e&&e.message)||'Verifique a chave da OpenAI e tente novamente.');
   }
-  var oldPanel=p;p.remove();seoVisionPanel(v);
+  if(completed){p.remove();seoVisionPanel(v)}else{b.disabled=false}
  };
 }
 
