@@ -109,17 +109,17 @@ for (const f of fs.readdirSync('i')) {
 // ---------- 2) index.html: og tags da home + botão Compartilhar ----------
 const hero = items.find((w) => w.id === data.hero) || items.find((w) => w.featured) || items.find((w) => !w.premium) || items[0];
 const heroImg = imgOf(hero);
-const homeDesc = 'Wallpapers gratuitos e premium para o seu celular. Baixe grátis ou compre a partir de R$ 1,99.';
+const homeDesc = 'Encontre wallpapers grátis e premium para celular, em alta resolução e animados. Explore coleções de anime, games, natureza, abstratos e muito mais no DarkWall.';
 const block = `<!--dw-og-->
 <link rel="canonical" href="${esc(BASE)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DarkWall">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:title" content="DarkWall — Wallpapers gratuitos e premium">
+<meta property="og:title" content="Wallpapers para Celular Grátis e Premium em Alta Resolução | DarkWall">
 <meta property="og:description" content="${esc(homeDesc)}">
 <meta property="og:url" content="${esc(BASE)}">
 ${ogImageTags(heroImg, 'DarkWall — wallpapers para celular')}<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="DarkWall — Wallpapers gratuitos e premium">
+<meta name="twitter:title" content="Wallpapers para Celular Grátis e Premium em Alta Resolução | DarkWall">
 <meta name="twitter:description" content="${esc(homeDesc)}">
 <!--/dw-og-->`;
 
