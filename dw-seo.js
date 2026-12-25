@@ -86,9 +86,44 @@ function seoBulkPanel(v){
   }catch(e){m.textContent='Erro: '+(e.message||'falha');b.disabled=false}
  };
 }
+
+function seoVisionPanel(v){
+ if(!v||!user||!isAdmin||v.querySelector('#dwseo-vision'))return;
+ var done=items.filter(function(w){return w.seo&&w.seo.visionVersion===1}).length;
+ var pending=items.length-done,p=document.createElement('div');p.className='panel';p.id='dwseo-vision';
+ p.innerHTML='<b>🧠 SEO visual com IA</b><p class="sub">A IA analisa a imagem real e cria descrições, ALT, palavras-chave e textos sociais específicos. Campos preenchidos manualmente serão preservados. Cada análise consome créditos da API OpenAI.</p><div class="stats" style="margin:8px 0"><div><b>'+done+'</b>Imagens analisadas</div><div><b>'+pending+'</b>Pendentes</div></div><button class="btn gold" id="dwseo-vision-run" '+(pending?'':'disabled')+'>Analisar imagens pendentes com IA</button> <span class="sub" id="dwseo-vision-status" role="status"></span><p class="sub">Processamento individual e sequencial. O progresso é salvo a cada 5 imagens. Não altera imagens, preços, categorias, slugs, pagamentos ou acesso.</p>';
+ var base=v.querySelector('#dwseo-bulk');if(base)base.insertAdjacentElement('afterend',p);else v.insertBefore(p,v.firstChild);
+ p.querySelector('#dwseo-vision-run').onclick=async function(){
+  if(!confirm('A IA analisará '+pending+' imagens. Isso utiliza sua cota/créditos da API OpenAI. Deseja continuar?'))return;
+  var b=this,m=p.querySelector('#dwseo-vision-status');b.disabled=true;var analyzed=0,changed=0,batch=0;
+  try{
+   await loadFresh();
+   var todo=items.filter(function(w){return !(w.seo&&w.seo.visionVersion===1)});
+   for(var i=0;i<todo.length;i++){
+    var w=todo[i];m.textContent='Analisando '+(i+1)+' de '+todo.length+': '+(w.title||w.id);
+    var result=await fn('dw-seo-vision',{wid:w.id});
+    var data=result&&result.seo;if(!data)throw {message:'A IA não retornou dados para '+(w.title||w.id)};
+    var old=w.seo&&typeof w.seo==='object'?w.seo:{},defaults=seoDefaults(w),next=Object.assign({},old);
+    ['h1','text','kw','kw2','title','meta','alt','social','pin','tags'].forEach(function(k){
+     var current=cleanText(next[k]),generated=cleanText(defaults[k]);
+     if(!current||current===generated){var val=cleanText(data[k]);if(val&&val!==current){next[k]=val;changed++}}
+    });
+    next.visionVersion=1;next.visionAt=new Date().toISOString();w.seo=next;analyzed++;batch++;
+    if(batch>=5){await commit();batch=0;m.textContent='Salvo: '+analyzed+' de '+todo.length+' imagens analisadas…'}
+   }
+   if(batch)await commit();
+   m.textContent='✓ Concluído: '+analyzed+' imagens analisadas; '+changed+' campos atualizados. SEO manual preservado.';
+  }catch(e){
+   try{if(batch)await commit()}catch(saveErr){}
+   m.textContent='Parou após '+analyzed+' imagens. '+((e&&e.message)||'Verifique a chave da OpenAI e tente novamente.');
+  }
+  var oldPanel=p;p.remove();seoVisionPanel(v);
+ };
+}
+
 var _ad=admin;admin=function(v){visits.forEach(function(r){if(ALIAS[r.src])r.src=ALIAS[r.src]});_ad.apply(this,arguments);
  if(!user||!isAdmin)return;
- try{seoBulkPanel(v)}catch(e){console.warn('[DarkWall] SEO em lote',e)}
+ try{seoBulkPanel(v);seoVisionPanel(v)}catch(e){console.warn('[DarkWall] SEO em lote',e)}
  if(v.querySelector('#dwconv'))return;try{var p=document.createElement('div');p.className='panel';p.id='dwconv';p.style.display=admT==='t'?'':'none';p.innerHTML=painel();v.appendChild(p)}catch(e){console.warn('[DarkWall] conversão',e)}};
 if(tab==='adm')render();
 })();
