@@ -204,7 +204,57 @@ out = out.replace(/<!--dw-social-->[\s\S]*?<!--\/dw-social-->\n?/g, '');
 // Premium: so usa a miniatura (imgOf), nunca o original privado.
 const slug = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 const catsOf = (w) => [...new Set((w.cats && w.cats.length ? w.cats : [w.cat]).filter(Boolean).map(String))];
+
 const catLabel = (c) => (/^\d+k$/i.test(c) ? c.toUpperCase() : c);
+
+// Textos editoriais locais: enriquecem as páginas de categoria sem chamadas de IA ou créditos.
+const CAT_COPY = {
+  'Abstratos': 'Composições abstratas, formas, texturas e combinações de cor para transformar a tela do celular em uma peça visual única.',
+  'Natureza': 'Wallpapers inspirados em paisagens naturais, vegetação, luz e detalhes do mundo natural para personalizar o celular.',
+  'Paisagens': 'Cenários e paisagens para levar novos horizontes à tela do celular, de ambientes tranquilos a composições cinematográficas.',
+  'Arquitetura': 'Linhas, estruturas, edifícios e espaços arquitetônicos em imagens verticais pensadas para a tela do celular.',
+  'Dark': 'Fundos escuros, contrastes marcantes e atmosferas noturnas para quem prefere uma identidade visual mais discreta no celular.',
+  'Minimalistas': 'Wallpapers minimalistas com composição limpa, poucos elementos e espaço visual para manter a tela organizada.',
+  'Cidades': 'Cenas urbanas, skylines e detalhes de cidades em wallpapers para quem gosta da energia e da estética metropolitana.',
+  'Espaço': 'Imagens inspiradas no universo, planetas, estrelas e fenômenos cósmicos para levar o espaço à tela do celular.',
+  'Oceano': 'Mares, ondas e ambientes subaquáticos em wallpapers que exploram as cores e as formas do oceano.',
+  'Montanhas': 'Montanhas, picos e grandes panoramas em imagens para celular que destacam escala, profundidade e natureza.',
+  'Anime': 'Wallpapers de anime para celular, com personagens, cenas e artes inspiradas no universo da animação japonesa.',
+  'Neon': 'Luzes neon, cores intensas e atmosferas luminosas para uma tela de celular com visual vibrante.',
+  'Arte': 'Ilustrações e composições artísticas selecionadas para quem procura uma imagem expressiva como papel de parede.',
+  'Cores': 'Wallpapers organizados por impacto cromático, com paletas e combinações de cores para personalizar a tela.',
+  'Artista': 'Artes e criações associadas a artistas e estilos visuais presentes na coleção DarkWall.',
+  'Filmes': 'Wallpapers inspirados no universo do cinema, com cenas, personagens e referências visuais para a tela do celular.',
+  'Samurai': 'Artes de samurais, ronins e referências à cultura japonesa em wallpapers de atmosfera marcante.',
+  'Roblox': 'Wallpapers relacionados a Roblox para personalizar o celular com referências ao universo do jogo.',
+  '4k': 'Wallpapers em alta resolução identificados como 4K, preparados para valorizar detalhes na tela do celular.',
+  '8k': 'Wallpapers identificados como 8K, com foco em imagens de alta resolução e riqueza de detalhes.',
+  'Animado': 'Wallpapers animados para dar movimento à tela do celular, quando o dispositivo e o formato forem compatíveis.',
+  'Minecraft': 'Wallpapers inspirados no universo de Minecraft, com cenários e referências visuais do jogo.',
+  'Estética': 'Wallpapers com identidade estética definida, combinações visuais e atmosferas para personalizar o celular.',
+  'Gelo': 'Imagens com gelo, neve e atmosferas frias em wallpapers de tons gelados para a tela do celular.',
+  'Cyber': 'Estética cyber, tecnologia e cenários futuristas em wallpapers para quem prefere um visual digital e urbano.',
+  'País': 'Wallpapers relacionados a países e referências nacionais para personalizar a tela do celular.',
+  'Máfia': 'Wallpapers com estética de máfia, personagens e atmosferas de suspense inspiradas no cinema e na ficção.',
+  'PS1': 'Wallpapers inspirados na estética dos jogos da primeira PlayStation, com nostalgia visual e referências retrô.',
+  'Natal Sombrio': 'Wallpapers natalinos com atmosfera sombria, contrastes dramáticos e uma interpretação alternativa do Natal.',
+  'Grátis': 'Explore wallpapers gratuitos para celular disponíveis na coleção DarkWall, sem confundir esta seleção com os conteúdos premium.',
+  'Premium': 'Explore wallpapers premium do DarkWall, com opções especiais para quem procura artes exclusivas para personalizar o celular.'
+};
+const categoryIntro = (label, list) => {
+  const custom = CAT_COPY[label];
+  const free = list.filter((x) => !x.premium).length;
+  const premium = list.length - free;
+  const types = [free ? `${free} grátis` : '', premium ? `${premium} premium` : ''].filter(Boolean).join(' e ');
+  return `${custom || `Explore wallpapers de ${label} para celular na coleção DarkWall, com imagens selecionadas para personalizar a tela do seu aparelho.`} A seleção reúne ${list.length} ${list.length === 1 ? 'imagem' : 'imagens'}${types ? `, incluindo ${types}` : ''}. Novas opções podem ser adicionadas à coleção ao longo do tempo.`;
+};
+const relatedCats = (cs, current) => [...byCat.entries()]
+  .filter(([key]) => key !== cs && key !== 'gratis' && key !== 'premium')
+  .map(([key, value]) => ({ key, value, overlap: value.items.filter((item) => current.items.some((x) => x.id === item.id)).length }))
+  .filter((x) => x.overlap > 0)
+  .sort((a, b) => b.overlap - a.overlap || a.value.label.localeCompare(b.value.label))
+  .slice(0, 6);
+
 const jsonLd = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
 
 // slug unico por wallpaper (titulo + id) e por categoria
@@ -373,8 +423,8 @@ for (const [cs, c] of [...byCat.entries()].sort((a, b) => a[0].localeCompare(b[0
   const url = cUrl(cs);
   const img = imgOf(list[0]);
   const title = `Wallpapers ${c.label} para celular | DarkWall`;
-  const desc = `${list.length} wallpapers de ${c.label} para celular${free ? `: ${free} grátis` : ''}${prem ? `${free ? ' e ' : ': '}${prem} premium` : ''}. Baixe no DarkWall.`;
-  const others = [...byCat.entries()].filter(([k]) => k !== cs).sort((a, b) => a[0].localeCompare(b[0]));
+  const desc = categoryIntro(c.label, list);
+  const related = relatedCats(cs, c);
   const ld = jsonLd({
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -387,12 +437,12 @@ for (const [cs, c] of [...byCat.entries()].sort((a, b) => a[0].localeCompare(b[0
   const page =
     seoHead({ title, desc, url, img, ld }) +
     `<nav class="bc"><a href="${esc(BASE)}">Início</a> › ${esc(c.label)}</nav>
-<h1>Wallpapers: ${esc(c.label)}</h1>
-<p class="muted">${esc(desc)}</p>
-<p><a class="cta" href="${esc(BASE)}">Abrir o DarkWall</a></p>
+<h1>Wallpapers ${esc(c.label)} para celular</h1>
+<p>${esc(desc)}</p>
+<p class="muted">${free} wallpapers grátis · ${prem} wallpapers premium · ${list.length} no total</p>
+<p><a class="cta" href="${esc(BASE)}">Explorar wallpapers no DarkWall</a></p>
 ${gridOf(list)}
-<h2>Outras categorias</h2>
-<p class="chips">${others.map(([k, v]) => `<a href="${esc(cUrl(k))}">${esc(v.label)}</a>`).join('')}</p>
+${related.length ? `<h2>Categorias relacionadas</h2>\n<p class="chips">${related.map((x) => `<a href="${esc(cUrl(x.key))}">${esc(x.value.label)}</a>`).join('')}</p>` : ''}
 ` +
     seoFoot;
   writeIfChanged(path.join('c', file), page);
