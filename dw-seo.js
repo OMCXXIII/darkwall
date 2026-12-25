@@ -49,7 +49,7 @@ function painel(){var de=Date.now()-30*864e5,O=orders.filter(function(o){return 
  +box(uni?(ok.length/uni*100).toFixed(1).replace('.',',')+'%':'—','Compras por visitante')+box(ok.filter(function(o){return Array.isArray(o.items)&&o.items.length}).length,'Pacotes vendidos')+'</div>'
  +'<p class="sub">Visitantes são estimados por dia. Pedidos de teste entram na conta.</p><b>Categorias mais populares (acumulado)</b>'
  +Object.keys(cats).sort(function(a,b){return cats[b][0]-cats[a][0]}).slice(0,6).map(function(c){return lin(c,'👁 '+cats[c][0]+' · ⬇ '+cats[c][1])}).join('')}
-function cleanText(v){return String(v||'').replace(/\\s+/g,' ').trim()}
+function cleanText(v){return String(v||'').replace(/\s+/g,' ').trim()}
 function seoDefaults(w){
  var name=cleanText(w.title)||'Wallpaper',cats=(w.cats&&w.cats.length?w.cats:[w.cat]).filter(Boolean).map(cleanText),cat=cats[0]||'Wallpapers',kind=w.premium?'premium':'grátis';
  var low=name.toLocaleLowerCase('pt-BR'),cl=cat.toLocaleLowerCase('pt-BR'),extra=cats.slice(1).join(', ');
