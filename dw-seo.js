@@ -49,7 +49,46 @@ function painel(){var de=Date.now()-30*864e5,O=orders.filter(function(o){return 
  +box(uni?(ok.length/uni*100).toFixed(1).replace('.',',')+'%':'—','Compras por visitante')+box(ok.filter(function(o){return Array.isArray(o.items)&&o.items.length}).length,'Pacotes vendidos')+'</div>'
  +'<p class="sub">Visitantes são estimados por dia. Pedidos de teste entram na conta.</p><b>Categorias mais populares (acumulado)</b>'
  +Object.keys(cats).sort(function(a,b){return cats[b][0]-cats[a][0]}).slice(0,6).map(function(c){return lin(c,'👁 '+cats[c][0]+' · ⬇ '+cats[c][1])}).join('')}
+function cleanText(v){return String(v||'').replace(/\\s+/g,' ').trim()}
+function seoDefaults(w){
+ var name=cleanText(w.title)||'Wallpaper',cats=(w.cats&&w.cats.length?w.cats:[w.cat]).filter(Boolean).map(cleanText),cat=cats[0]||'Wallpapers',kind=w.premium?'premium':'grátis';
+ var low=name.toLocaleLowerCase('pt-BR'),cl=cat.toLocaleLowerCase('pt-BR'),extra=cats.slice(1).join(', ');
+ var base='wallpaper '+low+' para celular',kw=base,kw2=[kind+' para celular','papel de parede para celular',cl+' para celular',extra].filter(Boolean).join(', ');
+ var h1=name,ttl=(name+' — wallpaper '+kind+' para celular | DarkWall');
+ var desc=w.premium
+  ? 'Conheça '+name+': wallpaper premium para celular'+(cats.length?' da categoria '+cats.join(', '):'')+'. Confira no DarkWall.'
+  : 'Baixe grátis '+name+', wallpaper para celular'+(cats.length?' nas categorias '+cats.join(', '):'')+'. Explore mais wallpapers no DarkWall.';
+ desc=desc.slice(0,158).replace(/[ ,;:.]+$/,'')+'.';
+ var editorial='Wallpaper '+name+' para celular, '+kind+'. '+(cats.length?'Categoria: '+cats.join(', ')+'. ':'')+'Explore esta imagem no DarkWall e encontre mais opções para personalizar seu aparelho.';
+ var tags=[name,'wallpaper para celular','papel de parede',kind,...cats].filter(Boolean).join(', ');
+ var social=(name+' — wallpaper '+kind+' para celular. '+(cats.length?cats.join(' · ')+' · ':'')+'Confira no DarkWall.').slice(0,200);
+ var pin=(name+' | Wallpaper '+kind+' para celular'+(cats.length?' · '+cats.join(', '):'')+' | DarkWall');
+ return {h1:h1,text:editorial,kw:kw,kw2:kw2,title:ttl,meta:desc,alt:name+' — wallpaper '+kind+' para celular'+(cats.length?' · '+cats.join(', '):''),social:social,pin:pin,cat:cat,sub:extra,tags:tags};
+}
+function fillMissingSeo(w){
+ var old=w.seo&&typeof w.seo==='object'?w.seo:{},gen=seoDefaults(w),next=Object.assign({},old);var added=0;
+ Object.keys(gen).forEach(function(k){if(!cleanText(next[k])){next[k]=gen[k];added++}});
+ if(added)w.seo=next;return added;
+}
+function seoBulkPanel(v){
+ if(!v||!user||!isAdmin||v.querySelector('#dwseo-bulk'))return;
+ var total=items.length,withSeo=items.filter(function(w){return w.seo&&Object.keys(w.seo).some(function(k){return cleanText(w.seo[k])})}).length;
+ var missing=items.filter(function(w){return !w.seo||['h1','text','kw','kw2','title','meta','alt','social','pin','cat','tags'].some(function(k){return !cleanText(w.seo[k])})}).length;
+ var p=document.createElement('div');p.className='panel';p.id='dwseo-bulk';
+ p.innerHTML='<b>🔎 SEO inteligente · preenchimento em lote</b><p class="sub">O DarkWall pode criar automaticamente títulos, descrições, palavras-chave, ALT e texto para Pinterest usando o título e as categorias já cadastrados. Os campos que você já preencheu manualmente serão preservados.</p><div class="stats" style="margin:8px 0"><div><b>'+total+'</b>Wallpapers</div><div><b>'+withSeo+'</b>Com SEO salvo</div><div><b>'+missing+'</b>Com campos vazios</div></div><button class="btn gold" id="dwseo-fill">Completar SEO de todos os wallpapers</button> <span class="sub" id="dwseo-status" role="status"></span><p class="sub">A ação preenche apenas campos vazios. Não altera slug, URL, canonical, preço, imagens, categorias, pagamentos ou dados de acesso.</p>';
+ v.insertBefore(p,v.firstChild);
+ p.querySelector('#dwseo-fill').onclick=async function(){
+  var b=this,m=p.querySelector('#dwseo-status');b.disabled=true;m.textContent='Analisando catálogo…';
+  try{await loadFresh();var count=0,changed=0;items.forEach(function(w){var n=fillMissingSeo(w);if(n){count++;changed+=n}});
+   if(count){await commit();m.textContent='✓ SEO automático salvo em '+count+' wallpapers ('+changed+' campos preenchidos). O gerador publicará as páginas na próxima execução do GitHub Actions.'}
+   else m.textContent='✓ Nenhum campo vazio encontrado. Seu SEO atual foi preservado.';
+   var old=p;p.remove();seoBulkPanel(v);
+  }catch(e){m.textContent='Erro: '+(e.message||'falha');b.disabled=false}
+ };
+}
 var _ad=admin;admin=function(v){visits.forEach(function(r){if(ALIAS[r.src])r.src=ALIAS[r.src]});_ad.apply(this,arguments);
- if(!user||!isAdmin||v.querySelector('#dwconv'))return;try{var p=document.createElement('div');p.className='panel';p.id='dwconv';p.style.display=admT==='t'?'':'none';p.innerHTML=painel();v.appendChild(p)}catch(e){console.warn('[DarkWall] conversão',e)}};
+ if(!user||!isAdmin)return;
+ try{seoBulkPanel(v)}catch(e){console.warn('[DarkWall] SEO em lote',e)}
+ if(v.querySelector('#dwconv'))return;try{var p=document.createElement('div');p.className='panel';p.id='dwconv';p.style.display=admT==='t'?'':'none';p.innerHTML=painel();v.appendChild(p)}catch(e){console.warn('[DarkWall] conversão',e)}};
 if(tab==='adm')render();
 })();
